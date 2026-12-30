@@ -53,12 +53,12 @@ def generate_llm_from_keywords(keywords):
 """
 
     response = openai.chat.completions.create(
-        model="gpt-4o",
+        model="gpt-6-luna",
         messages=[
             {"role": "system", "content": "당신은 숙련된 꿈 해몽가입니다."},
             {"role": "user", "content": prompt}
         ],
-        temperature=0.7,
+        reasoning_effort="none",
     )
     return response.choices[0].message.content
 

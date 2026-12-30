@@ -203,9 +203,11 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 # ------------------------------
 # AI 호출 제한 (OpenAI 비용 남용 방지)
 # ------------------------------
+AI_MODEL = 'gpt-6-luna'      # 해몽과 조합기에 쓰는 OpenAI 모델
 AI_DREAM_MAX_LENGTH = 2000   # 꿈 해몽 입력 최대 글자 수
 AI_KEYWORD_MAX_LENGTH = 30   # 꿈 조합기 키워드 1개당 최대 글자 수
 AI_MAX_OUTPUT_TOKENS = 2000  # AI 답변 1회당 최대 토큰 수
+AI_TIMEOUT = 60              # AI 응답을 기다리는 최대 시간(초)
 
 # 해몽과 조합기를 합산한 횟수. 비로그인은 IP, 로그인은 계정 기준
 AI_RATE_LIMITS = {

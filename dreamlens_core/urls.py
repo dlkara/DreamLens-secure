@@ -21,7 +21,6 @@ urlpatterns = [
     path('diary/writeOk/', views.diary_writeOk, name='diary_writeOk'),
     path('diary/detail/<int:pk>/', views.diary_detail, name='diary_detail'),
     path('diary/update/<int:pk>/', views.diary_update, name='diary_update'),
-    path('diary/updateOk/', views.diary_updateOk, name='diary_updateOk'),
     path('diary/delete/', views.diary_delete, name='diary_delete'),
 
     # 분석 리포트 -> TODO : 현정, 지우

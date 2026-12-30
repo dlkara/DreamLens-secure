@@ -2,11 +2,17 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
+from datetime import timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
+import httpx
+import openai
 from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache
 from django.core.management import call_command
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
@@ -17,7 +23,19 @@ from . import views
 from .rate_limits import _client_ip
 from .models import Diary, DreamType, Emotion, Interpretation, User
 
-ANSWER = "[분류시작]분류[해몽시작]해몽 결과[키워드추출]돈, 집, 물[요약시작]요약"
+ANSWER = {
+    'main_category': '사람', 'sub_category': '가족', 'interpretation': '해몽 결과',
+    'keywords': ['돈', '집', '물'], 'summary': '요약',
+}
+
+
+def ai_reply(content, finish_reason='stop'):
+    """OpenAI 응답 객체 흉내. dict는 JSON 문자열로 바꾼다."""
+    if isinstance(content, dict):
+        content = json.dumps(content, ensure_ascii=False)
+    return SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content=content), finish_reason=finish_reason)]
+    )
 
 
 class DiaryAccessTests(TestCase):
@@ -109,6 +127,112 @@ class DiaryAccessTests(TestCase):
         self.assertEqual(Diary.objects.count(), 1)
 
 
+class DiaryStabilityTests(TestCase):
+    """잘못된 주소나 입력, 일부가 삭제된 일기에도 서버 오류(500)가 나지 않아야 한다."""
+
+    def setUp(self):
+        self.user = User.objects.create_user('writer', password='pw', nickname='w')
+        self.emotion = Emotion.objects.create(icon='🧪', name='시험')
+        self.dream_type = DreamType.objects.get(type='good')
+        self.diary = self.add_diary('돈, 집')
+        self.client.force_login(self.user, backend='dreamlens_core.backends.RateLimitedModelBackend')
+        self.month = timezone.localdate().strftime('%Y%m')
+
+    def add_diary(self, keywords, **changes):
+        interpretation = Interpretation.objects.create(
+            user=self.user, input_text='꿈', result='해몽', keywords=keywords)
+        return Diary.objects.create(**{
+            'user': self.user, 'interpretation': interpretation,
+            'emotion': self.emotion, 'dream_type': self.dream_type, **changes,
+        })
+
+    def update(self, **changes):
+        data = {'date': '2026-01-01', 'dream_type': self.dream_type.pk, 'emotion': self.emotion.pk, **changes}
+        response = self.client.post(reverse('diary_update', args=[self.diary.pk]), data)
+        self.diary.refresh_from_db()
+        return response
+
+    def test_impossible_month_returns_404(self):
+        for name in ('diary_list', 'report'):
+            for month in (0, 13, 202600, 202613, 189912, 210101, 999912, 10 ** 30):
+                with self.subTest(name=name, month=month):
+                    self.assertEqual(self.client.get(reverse(name, args=[month])).status_code, 404)
+            for month in (190001, 202612, 210012):
+                with self.subTest(name=name, month=month):
+                    self.assertEqual(self.client.get(reverse(name, args=[month])).status_code, 200)
+
+    def test_update_url_without_diary_returns_404(self):
+        self.assertEqual(self.client.get('/diary/updateOk/').status_code, 404)
+
+    def test_valid_update_is_saved(self):
+        self.assertTemplateUsed(self.update(), 'diary-updateOk.html')
+        self.assertEqual(str(timezone.localtime(self.diary.date).date()), '2026-01-01')
+
+    def test_invalid_update_shows_form_again(self):
+        before = self.diary.date
+        tomorrow = timezone.localdate() + timedelta(days=1)
+        for changes in ({'emotion': ''}, {'dream_type': '999'}, {'date': 'x'}, {'date': '0001-01-01'},
+                        {'date': '1899-12-31'}, {'date': tomorrow}):
+            with self.subTest(changes=changes):
+                response = self.update(**changes)
+                self.assertTemplateUsed(response, 'diary-update.html')
+                self.assertIn(next(iter(changes)), response.context['form'].errors)
+                self.assertEqual(self.diary.date, before)
+
+    def test_today_can_be_selected(self):
+        self.assertTemplateUsed(self.update(date=timezone.localdate()), 'diary-updateOk.html')
+
+    def test_head_requests_work(self):
+        urls = [reverse('dream_interpreter'), reverse('diary_write'), reverse('diary_update', args=[self.diary.pk])]
+        for url in urls:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.head(url).status_code, 200)
+
+    def test_report_with_deleted_relations(self):
+        self.add_diary('물', interpretation=None)
+        self.add_diary(None)
+        self.add_diary('불', emotion=None, dream_type=None)
+        response = self.client.get(reverse('report', args=[self.month]))
+        self.assertEqual(response.context['emotion_keyword_analysis'], {str(self.emotion): ['돈', '집']})
+        self.assertIn('미분류', response.context['dream_labels'])
+        self.assertIn('기록 없음', response.context['emotion_labels'])
+        self.assertEqual(dict(response.context['keywords']), {'돈': 1, '집': 1, '불': 1})
+
+    def test_report_shows_top_three_keywords_per_emotion(self):
+        self.add_diary('돈, 집, 물')
+        self.add_diary('돈, 물, 불')
+        self.add_diary('돈, 물')
+        response = self.client.get(reverse('report', args=[self.month]))
+        self.assertEqual(response.context['emotion_keyword_analysis'], {str(self.emotion): ['돈', '물', '집']})
+
+
+class DreamDictTests(SimpleTestCase):
+    def test_missing_or_broken_data_shows_message(self):
+        with tempfile.TemporaryDirectory() as folder:
+            broken = Path(folder, 'broken.json')
+            broken.write_text('{', encoding='utf-8')
+            for path in (Path(folder, 'missing.json'), broken):
+                with (
+                    self.subTest(path=path.name),
+                    mock.patch.object(views, 'METADATA_PATH', path),
+                    self.assertLogs(views.logger, 'ERROR'),
+                ):
+                    self.assertContains(render_dict(), '불러올 수 없습니다', status_code=503)
+
+    def test_filter_works(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, 'dict.json')
+            path.write_text(json.dumps([{'대분류': '동물', '소분류': '용', '꿈': '용꿈', '해몽': '성공'}]), 'utf-8')
+            with mock.patch.object(views, 'METADATA_PATH', path):
+                self.assertContains(render_dict(category='동물', subcategory='용'), '용꿈')
+
+
+def render_dict(**params):
+    request = RequestFactory().get('/dict/', params)
+    request.user = AnonymousUser()
+    return views.dream_dict(request)
+
+
 @override_settings(
     AI_DREAM_MAX_LENGTH=20,
     AI_KEYWORD_MAX_LENGTH=5,
@@ -130,9 +254,7 @@ class AiLimitTests(TestCase):
         self.addCleanup(mock.patch.stopall)
 
         self.chat = self.openai.chat.completions.create
-        self.chat.return_value = SimpleNamespace(
-            choices=[SimpleNamespace(message=SimpleNamespace(content=ANSWER))]
-        )
+        self.chat.return_value = ai_reply(ANSWER)
         self.embed = self.openai.embeddings.create
         self.embed.return_value = SimpleNamespace(data=[SimpleNamespace(embedding=[0.0])])
 
@@ -147,7 +269,68 @@ class AiLimitTests(TestCase):
         self.assertContains(self.interpret('가' * 20), '해몽 결과')
         self.assertContains(self.combine('돼지', '용'), '해몽 결과')
         for call in self.chat.call_args_list:
-            self.assertEqual(call.kwargs['max_tokens'], settings.AI_MAX_OUTPUT_TOKENS)
+            self.assertEqual(call.kwargs['model'], settings.AI_MODEL)
+            self.assertEqual(call.kwargs['max_completion_tokens'], settings.AI_MAX_OUTPUT_TOKENS)
+            # 새 모델이 거부할 수 있는 옵션은 보내지 않는다.
+            self.assertTrue({'temperature', 'max_tokens'}.isdisjoint(call.kwargs))
+
+    @override_settings(AI_RATE_LIMITS={k: {'hour': 99, 'day': 99} for k in ('anonymous', 'user')})
+    def test_openai_failure_shows_message_without_details(self):
+        request = httpx.Request('POST', 'https://api.openai.com')
+        errors = [
+            openai.OpenAIError('secret-detail'),
+            openai.APITimeoutError(request),
+            openai.RateLimitError('secret-detail', response=httpx.Response(429, request=request), body=None),
+        ]
+        cases = [(self.embed, self.interpret), (self.chat, self.interpret), (self.chat, lambda: self.combine('용'))]
+        for error in errors:
+            for target, send in cases:
+                target.side_effect = error
+                with self.subTest(error=error, target=target), self.assertLogs(views.logger, 'ERROR'):
+                    response = send()
+                    self.assertContains(response, '답변을 생성하는 데 실패', status_code=503)
+                    self.assertNotContains(response, 'secret-detail', status_code=503)
+                target.side_effect = None
+
+    @override_settings(AI_RATE_LIMITS={k: {'hour': 99, 'day': 99} for k in ('anonymous', 'user')})
+    def test_malformed_answer_is_not_shown_or_saved(self):
+        self.login_user()
+        broken = json.dumps(ANSWER)[:-5]
+        for reply in (ai_reply(None), ai_reply(broken, 'length'), ai_reply({'summary': 's'}),
+                      ai_reply({**ANSWER, 'interpretation': ' '}), ai_reply('[]')):
+            self.chat.return_value = reply
+            for send in (self.interpret, lambda: self.combine('용')):
+                with self.subTest(reply=reply), self.assertLogs(views.logger, 'ERROR'):
+                    response = send()
+                    self.assertContains(response, '답변을 생성하는 데 실패', status_code=503)
+                    self.assertNotContains(response, '내 일기장에 추가', status_code=503)
+        self.assertFalse(Interpretation.objects.exists())
+
+    def test_answer_is_saved_and_keywords_fit_column(self):
+        self.login_user()
+        self.chat.return_value = ai_reply({**ANSWER, 'keywords': ['가' * 90, '나' * 90, ' 다, 라 ', '', '마']})
+        response = self.interpret()
+        saved = Interpretation.objects.get()
+        self.assertEqual(saved.keywords, f"{'가' * 30}, {'나' * 30}, 다")
+        self.assertEqual((saved.result, saved.summary), ('해몽 결과', '요약'))
+        self.assertEqual(response.context['interpret_pk'], saved.pk)
+        self.assertContains(response, '대분류: 사람\n소분류: 가족')
+
+    def test_answer_format_is_requested(self):
+        self.interpret()
+        schema = self.chat.call_args.kwargs['response_format']['json_schema']
+        self.assertTrue(schema['strict'])
+        self.assertEqual(schema['schema']['required'], list(ANSWER))
+
+    def test_missing_dream_database_does_not_use_quota(self):
+        with mock.patch.object(views, 'faiss_index', None):
+            for _ in range(3):
+                self.assertEqual(self.interpret().status_code, 503)
+        self.assertEqual(self.interpret().status_code, 200)
+
+    def login_user(self):
+        user = User.objects.create_user('u', password='pw', nickname='u')
+        self.client.force_login(user, backend='dreamlens_core.backends.RateLimitedModelBackend')
 
     def test_too_long_input_never_reaches_openai(self):
         self.assertContains(self.interpret('가' * 21), '20자 이내', status_code=400)
@@ -191,8 +374,7 @@ class AiLimitTests(TestCase):
         self.assertEqual(self.combine('용').status_code, 429)
 
     def test_logged_in_user_is_limited_across_ips(self):
-        user = User.objects.create_user('u', password='pw', nickname='u')
-        self.client.force_login(user, backend='dreamlens_core.backends.RateLimitedModelBackend')
+        self.login_user()
         codes = [self.combine('용', REMOTE_ADDR=f'203.0.113.{n}').status_code for n in range(4)]
         self.assertEqual(codes, [200, 200, 200, 429])
 
@@ -233,7 +415,7 @@ class ScriptInjectionTests(TestCase):
 
     def test_share_text_is_not_embedded_in_script(self):
         cache.clear()
-        answer = '[분류시작]a[해몽시작]첫 줄\n둘째 줄\\[키워드추출];alert(1)//[요약시작]c'
+        answer = {**ANSWER, 'interpretation': '첫 줄\n둘째 줄\\', 'keywords': [';alert(1)//']}
         index = mock.Mock()
         index.search.return_value = ([[0.0]], [[0]])
         with (
