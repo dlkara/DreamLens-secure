@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -14,6 +15,14 @@ from ..models import DreamType, Emotion
 class PageTests(SimpleTestCase):
     def test_missing_static_file_returns_404(self):
         self.assertEqual(self.client.get('/static/none.css').status_code, 404)
+
+    def test_external_files_are_pinned_with_integrity(self):
+        for path in (settings.BASE_DIR / 'dreamlens_core' / 'templates').rglob('*.html'):
+            for tag in re.findall(r'<(?:script|link)[^>]*https://[^>]*>', path.read_text('utf-8')):
+                # 구글 글꼴은 브라우저마다 다른 CSS를 보내므로 해시를 고정할 수 없다.
+                if 'fonts.g' not in tag:
+                    with self.subTest(path=path.name, tag=tag):
+                        self.assertIn('integrity="sha384-', tag)
 
     def test_openai_transfer_is_announced(self):
         for name in ('privacy', 'dream_interpreter', 'dream_combiner'):
