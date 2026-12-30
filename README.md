@@ -13,6 +13,7 @@
 | 2단계 | 스크립트 삽입(XSS) 차단, 회원 정보 검증, 로그인 시도 제한 | [#2](https://github.com/dlkara/DreamLens-secure/pull/2) |
 | 3단계 | 마이그레이션 복구, 취약 패키지 업데이트, HTTPS 설정 | [#3](https://github.com/dlkara/DreamLens-secure/pull/3) |
 | 4단계 | 서버 오류(500) 수정, AI 응답 형식과 오류 처리 개선, 종료 예정 AI 모델 교체 | [#5](https://github.com/dlkara/DreamLens-secure/pull/5) |
+| 5단계 | 회원 탈퇴와 개인정보 안내 추가, 코드·폴더 구조 정리, PR 자동 검사 | [#6](https://github.com/dlkara/DreamLens-secure/pull/6) |
 
 사용자가 입력한 꿈을 LLM으로 해석하고, 꿈 일기와 월별 리포트를 통해 감정·꿈 유형·키워드를 기록하고 분석할 수 있는 Django 기반 웹 서비스입니다.
 
@@ -89,6 +90,8 @@ Django Web Application
 
 - API Key와 DB 접속 정보는 `.env`로 분리해 저장소에 포함하지 않습니다.
 - 로그인 사용자만 개인 기록 기능에 접근할 수 있도록 처리했습니다.
+- 회원 탈퇴를 하면 계정과 해몽, 일기, 소셜 로그인 연결 정보를 함께 삭제합니다.
+- 입력한 꿈이 OpenAI로 전송된다는 사실을 입력 화면과 개인정보 안내에 표시합니다.
 - 배포 환경에서는 `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` 등 Django 설정을 별도로 관리합니다.
 
 ## Troubleshooting
@@ -103,15 +106,21 @@ Django Web Application
 ## Project Structure
 
 ```text
-DreamLens/
+DreamLens-secure/
 ├─ manage.py
-├─ dreamlens_project/
+├─ dreamlens_project/        # 설정, 최상위 URL
 ├─ dreamlens_core/
-├─ templates/
-├─ static/
-├─ data/
-├─ vectorDB/
-└─ utils/
+│  ├─ views/                 # 해몽·일기·리포트·계정 화면 처리
+│  ├─ ai.py                  # OpenAI 호출
+│  ├─ dream_data.py          # 꿈 사전 데이터와 FAISS 검색
+│  ├─ rate_limits.py         # AI 호출·로그인 시도 제한
+│  ├─ management/commands/   # build_dream_index
+│  ├─ templates/, static/
+│  └─ tests/
+├─ experiments/              # Streamlit 시제품, 크롤링 노트북
+├─ docs/erd/
+├─ data/, vectorDB/          # 꿈 데이터와 검색 색인 (저장소에 포함하지 않음)
+└─ .github/workflows/        # 테스트, 패키지 취약점 검사
 ```
 
 ## Run
@@ -124,6 +133,12 @@ cp .env.example .env   # 값을 채운 뒤 진행
 
 python manage.py migrate   # 테이블과 기본 꿈 종류·감정 데이터를 만듭니다
 python manage.py runserver
+```
+
+해몽과 꿈 사전에는 꿈 데이터가 필요합니다. `data/dream.json`을 준비한 뒤 아래 명령을 실행하면 `data/meta_dream.json`과 `vectorDB/dream.index`가 만들어집니다. OpenAI 임베딩 비용이 발생하며, 실행 후에는 서버를 다시 시작해야 합니다.
+
+```bash
+python manage.py build_dream_index
 ```
 
 MySQL 데이터베이스는 이모지를 구분해 저장할 수 있도록 다음과 같이 만듭니다.

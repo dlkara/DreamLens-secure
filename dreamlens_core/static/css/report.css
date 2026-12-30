@@ -1,17 +1,16 @@
-/* ========== 리포트 페이지 메인 스타일 (Mobile First) ========== */
+/* 리포트 페이지 메인 스타일 */
 
-/* 메인 컨테이너 */
 .report-main {
-    padding: 20px 16px; /* 모바일 패딩 */
+    padding: 20px 16px;
     min-height: calc(100vh - 64px);
     background: linear-gradient(135deg, #f9fafb 0%, #f2f3f5 100%);
 }
 
-/* ========== 월 네비게이션 카드 ========== */
+/* 월 네비게이션 카드 */
 .month-nav-card {
     background: var(--color-white);
     border-radius: var(--radius-xl);
-    padding: 24px 20px; /* 모바일 패딩 */
+    padding: 24px 20px;
     box-shadow: var(--shadow-lg);
     border: 2px solid var(--color-purple-light);
     margin-bottom: 32px;
@@ -19,7 +18,6 @@
     overflow: hidden;
 }
 
-/* 상단 그라데이션 바 */
 .month-nav-card::before {
     content: '';
     position: absolute;
@@ -31,19 +29,18 @@
     z-index: 1;
 }
 
-/* 월 네비게이션 */
 .month-nav {
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 20px; /* 모바일 간격 */
+    gap: 20px;
 }
 
 .nav-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px; /* 모바일 크기 */
+    width: 40px;
     height: 40px;
     border-radius: var(--radius-full);
     background: linear-gradient(135deg, var(--color-purple-main) 0%, var(--color-purple-dark) 100%);
@@ -66,18 +63,17 @@
     cursor: not-allowed;
 }
 
-/* 월 표시 */
 .month-display {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 20px; /* 모바일 패딩 */
+    padding: 12px 20px;
     background: var(--color-gray-50);
     border: 2px solid var(--color-gray-200);
     border-radius: var(--radius-lg);
     cursor: pointer;
     transition: all 0.2s ease;
-    font-size: var(--font-size-base); /* 모바일 폰트 */
+    font-size: var(--font-size-base);
     font-weight: 600;
     color: var(--color-gray-800);
 }
@@ -96,7 +92,6 @@
     transform: rotate(180deg);
 }
 
-/* 드롭다운 선택기 */
 .month-selector {
     margin-top: 20px;
     padding: 20px;
@@ -107,7 +102,7 @@
 
 .selector-row {
     display: flex;
-    flex-direction: column; /* 모바일: 세로 배치 */
+    flex-direction: column;
     gap: 16px;
     margin-bottom: 20px;
 }
@@ -145,11 +140,11 @@
     display: none;
 }
 
-/* ========== 빈 상태 카드 ========== */
+/* 빈 상태 카드 */
 .empty-state-card {
     background: var(--color-white);
     border-radius: var(--radius-xl);
-    padding: 48px 24px; /* 모바일 패딩 */
+    padding: 48px 24px;
     box-shadow: var(--shadow-lg);
     text-align: center;
     border: 2px solid var(--color-gray-200);
@@ -161,13 +156,13 @@
 }
 
 .empty-icon {
-    font-size: 64px; /* 모바일 크기 */
+    font-size: 64px;
     margin-bottom: 24px;
     opacity: 0.6;
 }
 
 .empty-state-content h3 {
-    font-size: var(--font-size-xl); /* 모바일 크기 */
+    font-size: var(--font-size-xl);
     font-weight: 700;
     color: var(--color-gray-900);
     margin-bottom: 16px;
@@ -180,7 +175,7 @@
     margin-bottom: 32px;
 }
 
-/* ========== 분석 탭 카드 ========== */
+/* 분석 탭 카드 */
 .analysis-tabs-card {
     background: var(--color-white);
     border-radius: var(--radius-xl);
@@ -191,7 +186,6 @@
     position: relative;
 }
 
-/* 상단 그라데이션 바 */
 .analysis-tabs-card::before {
     content: '';
     position: absolute;
@@ -204,7 +198,7 @@
 }
 
 .tabs-header {
-    padding: 24px 20px 16px; /* 모바일 패딩 */
+    padding: 24px 20px 16px;
     border-bottom: 2px solid var(--color-gray-100);
 }
 
@@ -212,7 +206,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    font-size: var(--font-size-lg); /* 모바일 크기 */
+    font-size: var(--font-size-lg);
     font-weight: 700;
     color: var(--color-gray-900);
     margin: 0;
@@ -223,7 +217,6 @@
     font-size: 20px;
 }
 
-/* 탭 네비게이션 */
 .tabs-nav {
     display: flex;
     background: var(--color-gray-50);
@@ -235,11 +228,11 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 16px 12px; /* 모바일 패딩 */
+    padding: 16px 12px;
     border: none;
     background: transparent;
     color: var(--color-gray-600);
-    font-size: var(--font-size-sm); /* 모바일 폰트 */
+    font-size: var(--font-size-sm);
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -261,9 +254,9 @@
     font-size: 14px;
 }
 
-/* ========== 차트 컨테이너 ========== */
+/* 차트 컨테이너 */
 .chart-container {
-    padding: 32px 20px; /* 모바일 패딩 */
+    padding: 32px 20px;
 }
 
 .chart-box {
@@ -294,11 +287,10 @@
 
 .chart-wrapper {
     position: relative;
-    height: 300px; /* 모바일 높이 */
+    height: 300px;
     margin-bottom: 24px;
 }
 
-/* 차트 결과 */
 .chart-result {
     text-align: center;
 }
@@ -315,11 +307,11 @@
     box-shadow: var(--shadow-sm);
 }
 
-/* ========== 워드 클라우드 카드 ========== */
+/* 워드 클라우드 카드 */
 .wordcloud-card {
     background: var(--color-white);
     border-radius: var(--radius-xl);
-    padding: 32px 20px; /* 모바일 패딩 */
+    padding: 32px 20px;
     box-shadow: var(--shadow-lg);
     border: 2px solid var(--color-purple-light);
     margin-bottom: 32px;
@@ -327,7 +319,6 @@
     overflow: hidden;
 }
 
-/* 상단 그라데이션 바 */
 .wordcloud-card::before {
     content: '';
     position: absolute;
@@ -375,7 +366,7 @@
 
 #wordCloudArea {
     width: 100%;
-    height: 250px; /* 모바일 높이 */
+    height: 250px;
     background: var(--color-white);
 }
 
@@ -388,7 +379,7 @@
     font-style: italic;
 }
 
-/* ========== 분석 카드 ========== */
+/* 분석 카드 */
 .analysis-card {
     background: var(--color-white);
     border-radius: var(--radius-xl);
@@ -398,7 +389,6 @@
     overflow: hidden;
 }
 
-/* 상단 그라데이션 바 */
 .analysis-card::before {
     content: '';
     position: absolute;
@@ -411,7 +401,7 @@
 }
 
 .analysis-header {
-    padding: 32px 20px 16px; /* 모바일 패딩 */
+    padding: 32px 20px 16px;
     border-bottom: 2px solid var(--color-gray-100);
     text-align: center;
 }
@@ -439,10 +429,9 @@
 }
 
 .analysis-content {
-    padding: 24px 20px; /* 모바일 패딩 */
+    padding: 24px 20px;
 }
 
-/* 분석 테이블 */
 .analysis-table {
     display: flex;
     flex-direction: column;
@@ -451,7 +440,7 @@
 
 .analysis-row {
     display: flex;
-    flex-direction: column; /* 모바일: 세로 배치 */
+    flex-direction: column;
     gap: 12px;
     padding: 20px;
     background: var(--color-gray-50);
@@ -506,7 +495,6 @@
     font-size: var(--font-size-sm);
 }
 
-/* 분석 없음 상태 */
 .no-analysis {
     text-align: center;
     padding: 40px 20px;
@@ -530,7 +518,7 @@
     color: var(--color-gray-500);
 }
 
-/* ========== 태블릿 스타일 (768px+) ========== */
+/* 태블릿 스타일 (768px+) */
 @media (min-width: 768px) {
     .report-main {
         padding: 40px 32px;
@@ -625,7 +613,7 @@
     }
 }
 
-/* ========== 데스크톱 스타일 (1024px+) ========== */
+/* 데스크톱 스타일 (1024px+) */
 @media (min-width: 1024px) {
     .report-main {
         padding: 80px 40px 40px;
@@ -719,7 +707,7 @@
     }
 }
 
-/* ========== 애니메이션 ========== */
+/* 애니메이션 */
 @keyframes chartFadeIn {
     from {
         opacity: 0;
@@ -750,7 +738,7 @@
     animation: cardHover 0.2s ease-out forwards;
 }
 
-/* ========== 접근성 개선 ========== */
+/* 접근성 */
 .nav-btn:focus,
 .tab-btn:focus,
 .month-display:focus {
@@ -758,14 +746,14 @@
     outline-offset: 2px;
 }
 
-/* ========== 차트 스타일 개선 ========== */
+/* 차트 스타일 */
 .chart-wrapper canvas {
     max-width: 100%;
     height: auto;
     border-radius: var(--radius-md);
 }
 
-/* ========== 로딩 상태 ========== */
+/* 로딩 상태 */
 .loading {
     display: flex;
     align-items: center;
@@ -791,7 +779,7 @@
     100% { transform: rotate(360deg); }
 }
 
-/* ========== 반응형 텍스트 조정 ========== */
+/* 반응형 텍스트 조정 */
 @media (max-width: 480px) {
     .tabs-title {
         font-size: var(--font-size-base);
@@ -821,7 +809,7 @@
     }
 }
 
-/* ========== 다크모드 대응 (선택사항) ========== */
+/* 다크모드 대응 */
 @media (prefers-color-scheme: dark) {
     .report-main {
         background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
@@ -831,5 +819,4 @@
         color: var(--color-white)
     }
 
-    /* 필요시 다크모드 스타일 추가 */
 }

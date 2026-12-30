@@ -1,232 +1,188 @@
+{% extends 'base.html' %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>꿈 분석 리포트 - 꿈해몽</title>
 
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+{% block title %}꿈 분석 리포트 - DreamLens{% endblock %}
 
-    <!-- CSS -->
-    <link rel="stylesheet" href="{% static 'css/common.css' %}">
-    <link rel="stylesheet" href="{% static 'css/report.css' %}">
+{% block css %}
+<link rel="stylesheet" href="{% static 'css/report.css' %}">
+{% endblock %}
 
-    <!-- 아이콘 -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-</head>
-<body>
-    {% include 'header.html' %}
-
-    <main class="report-main">
-        <div class="container">
-            <!-- 페이지 헤더 -->
-            <div class="page-header">
-                <h1 class="page-title">
-                    <i class="fas fa-chart-line" style="color: var(--color-purple-main); margin-right: 12px;"></i>
-                    꿈 분석 리포트
-                </h1>
-                <p class="page-subtitle">당신의 꿈을 데이터로 분석해보세요</p>
-            </div>
-
-            <!-- 월 네비게이션 -->
-            <div class="month-nav-card">
-                <div class="month-nav">
-                    <button class="nav-btn {% if prev_yyyymm < 202301 %}disabled{% endif %}"
-                            onclick="{% if prev_yyyymm >= 202301 %}location.href='{% url 'report' prev_yyyymm %}'{% endif %}">
-                        <i class="fas fa-chevron-left"></i>
-                    </button>
-
-                    <div class="month-display" id="monthDisplay">
-                        <i class="fas fa-calendar-alt"></i>
-                        <span>{{ year }}년 {{ month }}월</span>
-                        <i class="fas fa-chevron-down dropdown-icon"></i>
-                    </div>
-
-                    <button class="nav-btn {% if next_yyyymm > today_yyyymm %}disabled{% endif %}"
-                            onclick="{% if next_yyyymm <= today_yyyymm %}location.href='{% url 'report' next_yyyymm %}'{% endif %}">
-                        <i class="fas fa-chevron-right"></i>
-                    </button>
-                </div>
-
-                <!-- 드롭다운 선택기 -->
-                <div class="month-selector hidden" id="selectorBox">
-                    <div class="selector-row">
-                        <div class="select-group">
-                            <label>년도</label>
-                            <select id="yearSelect" class="form-select">
-                                {% for y in year_list %}
-                                    <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}년</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="select-group">
-                            <label>월</label>
-                            <select id="monthSelect" class="form-select">
-                                {% for m in month_list %}
-                                    <option value="{{ m }}" {% if m == month %}selected{% endif %}>{{ m }}월</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                    </div>
-                    <button id="moveBtn" class="btn btn-primary">
-                        <i class="fas fa-arrow-right"></i>
-                        이동하기
-                    </button>
-                </div>
-            </div>
-
-            <!-- 데이터 없음 상태 -->
-            {% if not has_data %}
-                <div class="empty-state-card">
-                    <div class="empty-state-content">
-                        <div class="empty-icon">📊</div>
-                        <h3>분석할 데이터가 없습니다</h3>
-                        <p>{{ year }}년 {{ month }}월에는 기록된 꿈이 없어요.<br>새로운 꿈을 해몽해보세요!</p>
-                        <a href="{% url 'dream_interpreter' %}" class="btn btn-primary">
-                            <i class="fas fa-magic"></i>
-                            꿈 해몽하러 가기
-                        </a>
-                    </div>
-                </div>
-            {% else %}
-                <!-- 분석 탭 -->
-                <div class="analysis-tabs-card">
-                    <div class="tabs-header">
-                        <h2 class="tabs-title">
-                            <i class="fas fa-analytics"></i>
-                            월별 분석 리포트
-                        </h2>
-                    </div>
-
-                    <div class="tabs-nav">
-                        <button class="tab-btn active" data-target="dream">
-                            <i class="fas fa-moon"></i>
-                            꿈 종류 분석
-                        </button>
-                        <button class="tab-btn" data-target="emotion">
-                            <i class="fas fa-heart"></i>
-                            감정 분석
-                        </button>
-                    </div>
-
-                    <!-- 차트 영역 -->
-                    <div class="chart-container">
-                        <div id="dreamChartBox" class="chart-box">
-                            <div class="chart-header">
-                                <h3>꿈 종류별 분포</h3>
-                                <p>이번 달 어떤 종류의 꿈을 많이 꾸셨나요?</p>
-                            </div>
-                            <div class="chart-wrapper">
-                                <canvas id="dreamChart"></canvas>
-                            </div>
-                        </div>
-
-                        <div id="emotionChartBox" class="chart-box hidden">
-                            <div class="chart-header">
-                                <h3>감정별 분포</h3>
-                                <p>꿈에서 느낀 감정들을 분석해보세요</p>
-                            </div>
-                            <div class="chart-wrapper">
-                                <canvas id="emotionChart"></canvas>
-                            </div>
-                        </div>
-
-                        <!-- 차트 결과 텍스트 -->
-                        <div class="chart-result" id="chartDesc">
-                            <div class="result-highlight" id="resultLabel"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 워드 클라우드 -->
-                <div class="wordcloud-card">
-                    <div class="wordcloud-header">
-                        <h3>
-                            <i class="fas fa-cloud"></i>
-                            꿈 키워드 클라우드
-                        </h3>
-                        <p>꿈에서 자주 나타나는 키워드들을 시각화했어요</p>
-                    </div>
-
-                    <div class="wordcloud-container">
-                        <div id="wordCloudArea"></div>
-                    </div>
-                </div>
-
-                <!-- 감정 키워드 분석 -->
-                <div class="analysis-card">
-                    <div class="analysis-header">
-                        <h3>
-                            <i class="fas fa-brain"></i>
-                            감정별 키워드 연관성 분석
-                        </h3>
-                        <p>{{ analysis_year }}년 {{ analysis_month }}월의 감정과 상징 연계 분석</p>
-                    </div>
-
-                    <div class="analysis-content">
-                        {% if emotion_keyword_analysis %}
-                            <div class="analysis-table">
-                                {% for emotion, keywords in emotion_keyword_analysis.items %}
-                                    <div class="analysis-row">
-                                        <div class="emotion-label">
-                                            <i class="fas fa-heart emotion-icon"></i>
-                                            <span class="emotion-text">{{ emotion }}</span>
-                                        </div>
-                                        <div class="keywords-list">
-                                            {% for keyword in keywords %}
-                                                <span class="keyword-badge">{{ keyword }}</span>
-                                            {% empty %}
-                                                <span class="no-keywords">연관 키워드 없음</span>
-                                            {% endfor %}
-                                        </div>
-                                    </div>
-                                {% endfor %}
-                            </div>
-                        {% else %}
-                            <div class="no-analysis">
-                                <div class="no-analysis-icon">🤔</div>
-                                <p>분석할 데이터가 부족해요</p>
-                                <span>더 많은 꿈 일기를 작성하면 정확한 분석을 받을 수 있어요!</span>
-                            </div>
-                        {% endif %}
-                    </div>
-                </div>
-            {% endif %}
+{% block content %}
+<main class="report-main">
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="fas fa-chart-line" style="color: var(--color-purple-main); margin-right: 12px;"></i>
+                꿈 분석 리포트
+            </h1>
+            <p class="page-subtitle">당신의 꿈을 데이터로 분석해보세요</p>
         </div>
-    </main>
 
-    {% include 'footer.html' %}
+        <div class="month-nav-card">
+            <div class="month-nav">
+                <button class="nav-btn {% if month <= first_month %}disabled{% endif %}"
+                        onclick="{% if month > first_month %}location.href='{% url 'report' month.previous.yyyymm %}'{% endif %}">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
 
-    <!-- JavaScript 데이터 -->
-    {{ dream_labels|json_script:"dreamLabelsData" }}
-    {{ dream_data|json_script:"dreamDataData" }}
-    {{ emotion_labels|json_script:"emotionLabelsData" }}
-    {{ emotion_icons|json_script:"emotionIconsData" }}
-    {{ emotion_data|json_script:"emotionDataData" }}
-    {{ keywords|json_script:"keywordsData" }}
-    <script>
-        const readJson = id => JSON.parse(document.getElementById(id).textContent);
-        const dreamLabels = readJson('dreamLabelsData');
-        const dreamData = readJson('dreamDataData');
-        const emotionLabels = readJson('emotionLabelsData');
-        const emotionIcons = readJson('emotionIconsData');
-        const emotionData = readJson('emotionDataData');
-        const keywords = readJson('keywordsData');
-        const currentYear = {{ year }};
-        const currentMonth = {{ month }};
-        const todayYyyymm = {{ today_yyyymm }};
-        const hasData = {{ has_data|yesno:"true,false" }};
-    </script>
+                <div class="month-display" id="monthDisplay">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>{{ month.year }}년 {{ month.month }}월</span>
+                    <i class="fas fa-chevron-down dropdown-icon"></i>
+                </div>
 
-    <!-- 외부 라이브러리 -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/wordcloud@1.1.2/src/wordcloud2.min.js"></script>
+                <button class="nav-btn {% if month >= current %}disabled{% endif %}"
+                        onclick="{% if month < current %}location.href='{% url 'report' month.next.yyyymm %}'{% endif %}">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
 
-    <!-- 커스텀 JavaScript (중복 제거됨) -->
-    <script src="{% static 'js/report.js' %}"></script>
-</body>
-</html>
+            <div class="month-selector hidden" id="selectorBox">
+                <div class="selector-row">
+                    <div class="select-group">
+                        <label>년도</label>
+                        <select id="yearSelect" class="form-select">
+                            {% for y in years %}
+                                <option value="{{ y }}" {% if y == month.year %}selected{% endif %}>{{ y }}년</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="select-group">
+                        <label>월</label>
+                        <select id="monthSelect" class="form-select">
+                            {% for m in months %}
+                                <option value="{{ m }}" {% if m == month.month %}selected{% endif %}>{{ m }}월</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <button id="moveBtn" class="btn btn-primary">
+                    <i class="fas fa-arrow-right"></i>
+                    이동하기
+                </button>
+            </div>
+        </div>
+
+        {% if not has_data %}
+            <div class="empty-state-card">
+                <div class="empty-state-content">
+                    <div class="empty-icon">📊</div>
+                    <h3>분석할 데이터가 없습니다</h3>
+                    <p>{{ month.year }}년 {{ month.month }}월에는 기록된 꿈이 없어요.<br>새로운 꿈을 해몽해보세요!</p>
+                    <a href="{% url 'dream_interpreter' %}" class="btn btn-primary">
+                        <i class="fas fa-magic"></i>
+                        꿈 해몽하러 가기
+                    </a>
+                </div>
+            </div>
+        {% else %}
+            <div class="analysis-tabs-card">
+                <div class="tabs-header">
+                    <h2 class="tabs-title">
+                        <i class="fas fa-analytics"></i>
+                        월별 분석 리포트
+                    </h2>
+                </div>
+
+                <div class="tabs-nav">
+                    <button class="tab-btn active" data-target="dream">
+                        <i class="fas fa-moon"></i>
+                        꿈 종류 분석
+                    </button>
+                    <button class="tab-btn" data-target="emotion">
+                        <i class="fas fa-heart"></i>
+                        감정 분석
+                    </button>
+                </div>
+
+                <div class="chart-container">
+                    <div id="dreamChartBox" class="chart-box">
+                        <div class="chart-header">
+                            <h3>꿈 종류별 분포</h3>
+                            <p>이번 달 어떤 종류의 꿈을 많이 꾸셨나요?</p>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="dreamChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div id="emotionChartBox" class="chart-box hidden">
+                        <div class="chart-header">
+                            <h3>감정별 분포</h3>
+                            <p>꿈에서 느낀 감정들을 분석해보세요</p>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="emotionChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-result" id="chartDesc">
+                        <div class="result-highlight" id="resultLabel"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="wordcloud-card">
+                <div class="wordcloud-header">
+                    <h3>
+                        <i class="fas fa-cloud"></i>
+                        꿈 키워드 클라우드
+                    </h3>
+                    <p>꿈에서 자주 나타나는 키워드들을 시각화했어요</p>
+                </div>
+
+                <div class="wordcloud-container">
+                    <div id="wordCloudArea"></div>
+                </div>
+            </div>
+
+            <div class="analysis-card">
+                <div class="analysis-header">
+                    <h3>
+                        <i class="fas fa-brain"></i>
+                        감정별 키워드 연관성 분석
+                    </h3>
+                    <p>{{ month.year }}년 {{ month.month }}월의 감정과 상징 연계 분석</p>
+                </div>
+
+                <div class="analysis-content">
+                    {% if emotion_keywords %}
+                        <div class="analysis-table">
+                            {% for emotion, keywords in emotion_keywords.items %}
+                                <div class="analysis-row">
+                                    <div class="emotion-label">
+                                        <i class="fas fa-heart emotion-icon"></i>
+                                        <span class="emotion-text">{{ emotion }}</span>
+                                    </div>
+                                    <div class="keywords-list">
+                                        {% for keyword in keywords %}
+                                            <span class="keyword-badge">{{ keyword }}</span>
+                                        {% empty %}
+                                            <span class="no-keywords">연관 키워드 없음</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="no-analysis">
+                            <div class="no-analysis-icon">🤔</div>
+                            <p>분석할 데이터가 부족해요</p>
+                            <span>더 많은 꿈 일기를 작성하면 정확한 분석을 받을 수 있어요!</span>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+{{ chart_data|json_script:"chartData" }}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/wordcloud@1.1.2/src/wordcloud2.min.js"></script>
+
+<script src="{% static 'js/report.js' %}"></script>
+{% endblock %}
