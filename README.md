@@ -2,6 +2,17 @@
 
 > AI 기반 꿈 해몽·기록·분석 웹 애플리케이션
 
+> [!NOTE]
+> 팀 프로젝트 [DreamLens](https://github.com/dlkara/DreamLens)를 개인적으로 보안 개선한 버전입니다. 원본 기능은 팀이 함께 만들었고, 개선 작업에는 Claude Code를 사용했습니다.
+
+## 보안 개선 내역
+
+| 단계 | 주요 변경 | PR |
+| --- | --- | --- |
+| 1단계 | 일기 작성·삭제 권한 확인, 비밀키 분리, AI 호출 제한 | [#1](https://github.com/dlkara/DreamLens-secure/pull/1) |
+| 2단계 | 스크립트 삽입(XSS) 차단, 회원 정보 검증, 로그인 시도 제한 | [#2](https://github.com/dlkara/DreamLens-secure/pull/2) |
+| 3단계 | 마이그레이션 복구, 취약 패키지 업데이트, HTTPS 설정 | [#3](https://github.com/dlkara/DreamLens-secure/pull/3) |
+
 사용자가 입력한 꿈을 LLM으로 해석하고, 꿈 일기와 월별 리포트를 통해 감정·꿈 유형·키워드를 기록하고 분석할 수 있는 Django 기반 웹 서비스입니다.
 
 ## 주요 기능
