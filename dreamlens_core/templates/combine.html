@@ -30,7 +30,7 @@
                     <input type="text" name="kw3" placeholder="키워드 3" value="{{ kw3|default:'' }}" maxlength="{{ max_length }}" class="form-input">
                 </div>
                 <div class="action-buttons">
-                    <button type="submit" id="combine-btn" class="btn btn-primary btn-large" {% if loading %}disabled{% endif %}>
+                    <button type="submit" id="combine-btn" class="btn btn-primary btn-large">
                         꿈 조합하기
                     </button>
                 </div>
@@ -40,12 +40,6 @@
             <div class="error-message">
                 <span class="error-icon">❌</span>
                 <span class="error-text">{{ error }}</span>
-            </div>
-            {% endif %}
-
-            {% if loading %}
-            <div id="loading-message" class="loading-box">
-                🔄 해몽 중입니다...
             </div>
             {% endif %}
 
