@@ -1,13 +1,11 @@
-/* ========== 꿈 일기장 캘린더 스타일 (Mobile First) ========== */
+/* 꿈 일기장 캘린더 스타일 */
 
-/* 메인 컨테이너 */
 .diary-main {
     padding: 20px 16px;
     min-height: calc(100vh - 64px);
     background: linear-gradient(135deg, #f9fafb 0%, #f2f3f5 100%);
 }
 
-/* 캘린더 네비게이션 */
 .calendar-nav {
     display: flex;
     justify-content: center;
@@ -22,7 +20,6 @@
     overflow: hidden;
 }
 
-/* 네비게이션 배경 그라데이션 */
 .calendar-nav::before {
     content: '';
     position: absolute;
@@ -72,7 +69,6 @@
     margin: 0 20px;
 }
 
-/* 캘린더 래퍼 */
 .calendar-wrapper {
     margin-bottom: 32px;
     padding: 4px;
@@ -81,7 +77,6 @@
     box-shadow: var(--shadow-lg);
 }
 
-/* 캘린더 테이블 */
 .calendar {
     width: 100%;
     border-collapse: separate;
@@ -94,7 +89,6 @@
     position: relative;
 }
 
-/* 캘린더 헤더 */
 .calendar thead {
     background: linear-gradient(135deg, var(--color-gray-900) 0%, var(--color-gray-800) 100%);
 }
@@ -109,7 +103,6 @@
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
-/* 캘린더 셀 기본 스타일 */
 .calendar td {
     width: 14.28%;
     height: 50px;
@@ -128,7 +121,6 @@
     z-index: 2;
 }
 
-/* 날짜 숫자 스타일 - 배경 제거 */
 .calendar td span {
     display: flex;
     align-items: center;
@@ -140,11 +132,10 @@
     transition: all 0.2s ease;
     position: relative;
     z-index: 1;
-    background: none; /* 배경 제거 */
-    border-radius: 0; /* 둥근 모서리 제거 */
+    background: none;
+    border-radius: 0;
 }
 
-/* 빈 셀 */
 .calendar td.empty {
     background: var(--color-gray-50);
     cursor: default;
@@ -155,7 +146,6 @@
     box-shadow: none;
 }
 
-/* 오늘 날짜 - 노란색 */
 .calendar td.today {
     background: linear-gradient(135deg, #fef3c7 0%, #fbbf24 100%);
     border-radius:10px;
@@ -168,7 +158,6 @@
     font-weight: 700;
 }
 
-/* 감정별 색상 - 전체 셀에 적용 */
 .calendar td.good {
     background: linear-gradient(135deg, #dcfce7 0%, darkseagreen 100%);
     border-radius: 10px;
@@ -223,7 +212,6 @@
     font-size: 12px;
 }
 
-/* 버튼 그룹 */
 .btn-group {
     display: flex;
     flex-direction: column;
@@ -285,7 +273,7 @@
     box-shadow: 0 0 25px rgba(253, 230, 138, 0.6);
 }
 
-/* ========== 팝업 모달 스타일 개선 ========== */
+/* 팝업 모달 스타일 */
 .diary-popup {
     position: fixed;
     top: 0;
@@ -328,7 +316,6 @@
     transform: scale(1) translateY(0);
 }
 
-/* 팝업 상단 그라데이션 바 */
 .popup-content::before {
     content: '';
     position: absolute;
@@ -377,7 +364,6 @@
     transform: rotate(90deg);
 }
 
-/* 팝업 리스트 스타일 */
 .popup-list {
     list-style: none;
     padding: 0;
@@ -479,7 +465,6 @@
     opacity: 1;
 }
 
-/* 빈 상태 메시지 */
 .popup-empty {
     text-align: center;
     padding: 32px 16px;
@@ -494,7 +479,6 @@
     opacity: 0.6;
 }
 
-/* 애니메이션 */
 @keyframes pulse {
     0%, 100% {
         box-shadow: 0 0 15px rgba(251, 191, 36, 0.6);
@@ -517,7 +501,7 @@
     }
 }
 
-/* ========== 태블릿 스타일 (768px+) ========== */
+/* 태블릿 스타일 (768px+) */
 @media (min-width: 768px) {
     .diary-main {
         padding: 40px 32px;
@@ -590,7 +574,7 @@
     }
 }
 
-/* ========== 데스크톱 스타일 (1024px+) ========== */
+/* 데스크톱 스타일 (1024px+) */
 @media (min-width: 1024px) {
     .diary-main {
         padding: 80px 40px 40px;

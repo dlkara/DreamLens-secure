@@ -1,5 +1,4 @@
 document.addEventListener('DOMContentLoaded', function () {
-    // JSON 데이터 파싱
     const entriesByDayData = document.getElementById('entriesByDayData');
     let entriesByDay = {};
 
@@ -11,22 +10,18 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // 팝업 요소들
     const popup = document.getElementById('diary-popup');
     const popupClose = popup.querySelector('.popup-close');
     const popupDate = document.getElementById('popup-date');
     const popupText = document.getElementById('popup-text');
 
-    // 날짜 셀 클릭 이벤트 등록
     document.querySelectorAll('.calendar td[data-day]').forEach(td => {
         td.addEventListener('click', function () {
             const day = parseInt(this.dataset.day);
             const entries = entriesByDay[day] || [];
 
-            // 날짜 업데이트
             popupDate.textContent = `${day}일`;
 
-            // 팝업 내용 구성
             if (entries.length === 0) {
                 popupText.innerHTML = `
                     <div class="popup-empty">
@@ -42,35 +37,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 entries.forEach(entry => {
                     const detailUrl = window.diaryDetailUrlTemplate.replace('0', entry.pk);
 
-                    // result가 없을 경우 빈 문자열로 처리
-                    let shortResult = entry.result || '';
-                    if (shortResult.length > 80) {
-                        shortResult = shortResult.substring(0, 80) + '...';
-                    }
-
-                    // 감정에 따른 이모지
-                    let emotionEmoji = '💭';
-                    if (entry.emotion) {
-                        if (entry.emotion.includes('기쁨') || entry.emotion.includes('행복') || entry.emotion.includes('좋')) {
-                            emotionEmoji = '😊';
-                        } else if (entry.emotion.includes('슬픔') || entry.emotion.includes('우울') || entry.emotion.includes('나쁜')) {
-                            emotionEmoji = '😢';
-                        } else if (entry.emotion.includes('무서움') || entry.emotion.includes('두려움')) {
-                            emotionEmoji = '😨';
-                        } else if (entry.emotion.includes('화남') || entry.emotion.includes('분노')) {
-                            emotionEmoji = '😠';
-                        } else if (entry.emotion.includes('놀람')) {
-                            emotionEmoji = '😲';
-                        } else {
-                            emotionEmoji = '😐';
-                        }
-                    }
-
-                    let title = entry.title || '(내용 없음)';
-                    if (title.length > 30) {
-                        title = title.substring(0, 30) + '···';
-                    }
-
                     // 사용자가 입력한 값은 HTML로 해석되지 않도록 textContent로만 넣는다.
                     const item = document.createElement('li');
                     item.innerHTML = `
@@ -80,28 +46,24 @@ document.addEventListener('DOMContentLoaded', function () {
                                     <span class="entry-emotion"></span>
                                     <span class="entry-type"></span>
                                 </div>
-                                <div class="entry-content"></div>
                                 <div class="entry-preview"></div>
                             </div>
                         </a>
                     `;
                     item.querySelector('a').href = detailUrl;
-                    item.querySelector('.entry-emotion').textContent = emotionEmoji;
-                    item.querySelector('.entry-type').textContent = entry.dream_type || '꿈';
-                    item.querySelector('.entry-content').textContent = shortResult;
-                    item.querySelector('.entry-preview').textContent = title;
+                    item.querySelector('.entry-emotion').textContent = entry.icon;
+                    item.querySelector('.entry-type').textContent = entry.dream_type;
+                    item.querySelector('.entry-preview').textContent = entry.title || '(내용 없음)';
                     list.appendChild(item);
                 });
 
                 popupText.replaceChildren(list);
             }
 
-            // 팝업 표시
             showPopup();
         });
     });
 
-    // 팝업 표시 함수
     function showPopup() {
         popup.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
@@ -112,30 +74,25 @@ document.addEventListener('DOMContentLoaded', function () {
         }, 10);
     }
 
-    // 팝업 닫기 함수
     function hidePopup() {
         popup.classList.add('hidden');
         document.body.style.overflow = '';
     }
 
-    // 닫기 버튼
     popupClose.addEventListener('click', hidePopup);
 
-    // 배경 클릭 시 닫기
     popup.addEventListener('click', function (e) {
         if (e.target === popup) {
             hidePopup();
         }
     });
 
-    // ESC 키로 닫기
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && !popup.classList.contains('hidden')) {
             hidePopup();
         }
     });
 
-    // 터치 디바이스에서 눌렀을 때 효과
     if ('ontouchstart' in window) {
         document.querySelectorAll('.calendar td[data-day]').forEach(td => {
             td.addEventListener('touchstart', function () {
@@ -150,7 +107,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 데스크톱 호버 효과
     document.querySelectorAll('.calendar td[data-day]').forEach(td => {
         td.addEventListener('mouseenter', function () {
             if (window.innerWidth > 768) {

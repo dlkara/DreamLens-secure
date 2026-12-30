@@ -6,14 +6,14 @@ document.addEventListener("DOMContentLoaded", function () {
     if (hamburgerBtn && sidePanel) {
         hamburgerBtn.addEventListener("click", () => {
             sidePanel.classList.add("open");
-            hamburgerBtn.style.display = "none";  // 햄버거 버튼 숨김
+            hamburgerBtn.style.display = "none";
         });
     }
 
     if (closeBtn && sidePanel) {
         closeBtn.addEventListener("click", () => {
             sidePanel.classList.remove("open");
-            hamburgerBtn.style.display = "block";  // 햄버거 버튼 다시 표시
+            hamburgerBtn.style.display = "block";
         });
     }
 });

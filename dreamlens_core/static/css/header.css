@@ -1,19 +1,17 @@
-/* 전체 헤더 바 */
 .header-bar {
-    position: fixed; /* 화면 상단에 고정 */
+    position: fixed;
     top: 0;
     left: 0;
     width: 100%;
     height: 60px;
     display: flex;
     align-items: center;
-    justify-content: center; /* 로고 가운데 정렬 */
+    justify-content: center;
     background-color: #ffffff;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     z-index: 1000;
 }
 
-/* 로고 스타일 */
 .logo-bar {
     font-size: 24px;
     font-weight: bold;
@@ -21,7 +19,6 @@
     text-decoration: none;
 }
 
-/* 햄버거 버튼 (왼쪽 상단) */
 .hamburger {
     position: absolute;
     top: 50%;
@@ -34,27 +31,23 @@
     z-index: 1001;
 }
 
-/* 사이드 패널 */
 .side-panel {
     position: fixed;
     top: 0;
-    left: -300px; /* 숨겨진 상태 */
+    left: -300px;
     width: 250px;
     height: 100%;
     background-color: #f1f1f1;
     box-shadow: 2px 0 5px rgba(0, 0, 0, 0.2);
     padding: 20px;
     transition: left 0.3s ease-in-out;
-    z-index: 2000;  /* DreamLens 로고보다 위로 */
+    z-index: 2000;
 }
 
-
-/* 사이드 패널 열렸을 때 */
 .side-panel.open {
     left: 0;
 }
 
-/* 패널 내 버튼 및 메뉴 */
 .side-panel .btn,
 .side-panel .menu {
     display: block;
@@ -69,13 +62,11 @@
     color: inherit;
 }
 
-/* 로그아웃 버튼을 다른 메뉴 링크와 같은 모양으로 표시 */
 .side-panel form .btn {
     box-sizing: border-box;
     font-family: inherit;
 }
 
-/* 본문이 헤더와 겹치지 않도록 여백 추가 */
 body {
-    padding-top: 60px; /* header-bar의 높이만큼 밀어줌 */
+    padding-top: 60px;
 }
