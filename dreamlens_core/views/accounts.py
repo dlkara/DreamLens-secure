@@ -10,12 +10,24 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from ..forms import AccountDeleteForm, MyPageForm, RegisterForm
+from ..rate_limits import check_register_limit, check_username_limit
 from .pages import alert_page
 
 User = get_user_model()
 
 
 def register_view(request):
+    retry_after = check_register_limit(request) if request.method == 'POST' else 0
+    if retry_after:
+        # 입력값을 검사하면 이미 있는 아이디인지 드러나므로, 검사하지 않고 화면에 다시 채우기만 한다.
+        entered = {name: request.POST.get(name, '') for name in ('username', 'nickname', 'birth', 'gender')}
+        response = render(request, 'account/register.html', {
+            'form': RegisterForm(initial=entered),
+            'error': "가입 시도가 너무 많습니다. 잠시 후 다시 시도해주세요.",
+        }, status=429)
+        response['Retry-After'] = str(retry_after)
+        return response
+
     form = RegisterForm(request.POST or None)
     if form.is_valid():
         form.save()
@@ -25,6 +37,12 @@ def register_view(request):
 
 
 def check_username(request):
+    retry_after = check_username_limit(request)
+    if retry_after:
+        return JsonResponse(
+            {'error': "확인 횟수가 너무 많습니다. 잠시 후 다시 시도해주세요."},
+            status=429, headers={'Retry-After': str(retry_after)},
+        )
     username = request.GET.get('username', '')
     return JsonResponse({'exists': User.objects.filter(username=username).exists()})
 
