@@ -181,8 +181,8 @@
 {% block scripts %}
 {{ chart_data|json_script:"chartData" }}
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/wordcloud@1.1.2/src/wordcloud2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js" integrity="sha384-QNblkbyxBIEDBeWMlGbRmPym07awAt0w3j/IL6gBfgQ85NJYarUUYonyyUpT8zPS" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/wordcloud@1.1.2/src/wordcloud2.js" integrity="sha384-2/kMscT2/eDeojEBvY0vLg/oequIXzGiq1vzgMUifae7EWOEw2h1HA2MXpYUSEAB" crossorigin="anonymous"></script>
 
 <script src="{% static 'js/report.js' %}"></script>
 {% endblock %}
