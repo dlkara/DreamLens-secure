@@ -42,7 +42,8 @@ def dream_interpreter(request):
         context['error'] = f"꿈 내용은 {settings.AI_DREAM_MAX_LENGTH}자 이내로 입력해주세요."
         return render(request, template, context, status=400)
 
-    request.session['saved_dream'] = dream
+    if not request.user.is_authenticated:
+        request.session['saved_dream'] = dream
 
     if not dream:
         context['error'] = "꿈 내용을 입력해주세요."
