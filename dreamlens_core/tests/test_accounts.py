@@ -13,6 +13,10 @@ from .helpers import PASSWORD
 
 
 class RegisterTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+
     def register(self, **changes):
         data = {'username': 'dreamer', 'password': PASSWORD, 'password2': PASSWORD, 'nickname': '닉', **changes}
         return self.client.post(reverse('register_user'), data)
@@ -42,10 +46,56 @@ class RegisterTests(TestCase):
                     self.assertIn(field, response.context['form'].errors)
         self.assertEqual(User.objects.count(), 1)
 
+    @override_settings(REGISTER_LIMIT=2)
+    def test_limit_blocks_signup_and_hides_taken_username(self):
+        User.objects.create_user('taken', password=PASSWORD, nickname='t')
+        for _ in range(2):
+            self.assertIn('username', self.register(username='taken').context['form'].errors)
+        self.client.cookies.clear()
+        for username in ('taken', 'dreamer'):
+            with self.subTest(username=username):
+                response = self.register(username=username)
+                self.assertContains(response, '가입 시도가 너무 많습니다', status_code=429)
+                self.assertFalse(response.context['form'].errors)
+                self.assertNotContains(response, PASSWORD, status_code=429)
+                self.assertContains(response, f'value="{username}"', status_code=429)
+                self.assertGreater(int(response['Retry-After']), 0)
+        self.assertEqual(User.objects.count(), 1)
+        self.assertEqual(self.client.get(reverse('register_user')).status_code, 200)
+
     def test_login_after_registration_goes_to_main(self):
         referer = 'http://testserver' + reverse('register_user')
         response = self.client.get(reverse('login'), HTTP_REFERER=referer)
         self.assertEqual(response.context['next'], reverse('index'))
+
+
+@override_settings(USERNAME_CHECK_LIMIT=2)
+class UsernameCheckTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.time = mock.patch('dreamlens_core.rate_limits.time.time', return_value=1_800_000_000).start()
+        self.addCleanup(mock.patch.stopall)
+        User.objects.create_user('taken', password=PASSWORD, nickname='t')
+
+    def check(self, username='taken', **extra):
+        return self.client.get(reverse('check_username'), {'username': username}, **extra)
+
+    def test_result(self):
+        self.assertEqual(self.check().json(), {'exists': True})
+        self.assertEqual(self.check('free').json(), {'exists': False})
+
+    def test_limit_hides_result_until_window_ends(self):
+        for name in ('user1', 'user2'):
+            self.assertEqual(self.check(name).status_code, 200)
+        self.client.cookies.clear()
+        response = self.check()
+        self.assertEqual(response.status_code, 429)
+        self.assertNotIn('exists', response.json())
+        self.assertGreater(int(response['Retry-After']), 0)
+        self.assertEqual(self.check(REMOTE_ADDR='203.0.113.9').status_code, 200)
+        self.time.return_value += settings.USERNAME_CHECK_WINDOW
+        self.assertEqual(self.check().status_code, 200)
 
 
 class MyPageTests(TestCase):

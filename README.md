@@ -113,7 +113,7 @@ DreamLens-secure/
 │  ├─ views/                 # 해몽·일기·리포트·계정 화면 처리
 │  ├─ ai.py                  # OpenAI 호출
 │  ├─ dream_data.py          # 꿈 사전 데이터와 FAISS 검색
-│  ├─ rate_limits.py         # AI 호출·로그인 시도 제한
+│  ├─ rate_limits.py         # AI 호출·로그인·가입 시도 제한
 │  ├─ management/commands/   # build_dream_index
 │  ├─ templates/, static/
 │  └─ tests/
