@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block title %}회원 탈퇴 - DreamLens{% endblock %}
+
+{% block content %}
+<main class="main-container">
+    <div class="form-section">
+        <div class="form-header">
+            <h1 class="form-title">회원 탈퇴</h1>
+            <p class="form-subtitle">계정과 저장한 해몽, 꿈 일기가 모두 삭제되며 복구할 수 없습니다.</p>
+        </div>
+
+        <form method="post" class="login-form">
+            {% csrf_token %}
+            {% if form.password %}
+            <div class="form-group">
+                <label for="password" class="form-label">현재 비밀번호</label>
+                {{ form.password }}
+                {% include 'includes/field-errors.html' with errors=form.password.errors %}
+            </div>
+            {% else %}
+            <div class="form-group">
+                <label for="confirm" class="form-label">확인을 위해 '{{ form.CONFIRM_TEXT }}'를 입력해주세요</label>
+                {{ form.confirm }}
+                {% include 'includes/field-errors.html' with errors=form.confirm.errors %}
+            </div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-danger btn-large btn-full">탈퇴하기</button>
+            <a href="{% url 'mypage' %}" class="btn btn-secondary btn-large btn-full">취소</a>
+        </form>
+    </div>
+</main>
+{% endblock %}
