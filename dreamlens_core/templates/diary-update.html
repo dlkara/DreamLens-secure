@@ -183,8 +183,9 @@
                     }
                 }
 
-                if (!isValid) {
-                    return false;
+                // 저장하기 전에 확인한다.
+                if (isValid && !confirm('수정하시겠습니까?')) {
+                    e.preventDefault();
                 }
             });
 

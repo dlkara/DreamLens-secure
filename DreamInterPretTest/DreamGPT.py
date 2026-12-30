@@ -142,12 +142,12 @@ def generate_llm_response(user_dream, retrieved_data_json, categories):
 """
     try:
         response = openai.chat.completions.create(
-            model="gpt-4o",
+            model="gpt-6-luna",
             messages=[
                 {"role": "system", "content": "당신은 꿈을 분석하고, 분류하고, 해몽하고, 요약하는 다재다능한 AI 전문가입니다."},
                 {"role": "user", "content": prompt}
             ],
-            temperature=0.7,
+            reasoning_effort="none",
         )
         return response.choices[0].message.content
     except Exception as e:

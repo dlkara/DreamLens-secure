@@ -12,6 +12,8 @@ class DreamForm(forms.Form):
 
 User = get_user_model()
 
+MIN_DIARY_YEAR = 1900
+
 GENDER_CHOICES = [('', '선택 안 함'), ('남자', '남자'), ('여자', '여자'), ('기타', '기타')]
 
 
@@ -180,4 +182,13 @@ class DiaryForm(forms.ModelForm):
         # 폼이 처음 로드될 때 오늘 날짜를 기본값으로 설정
         if 'initial' not in kwargs:
             self.fields['date'].initial =timezone.localdate()
+
+    def clean_date(self):
+        value = self.cleaned_data['date']
+        day = timezone.localtime(value).date() if value.year >= MIN_DIARY_YEAR else None
+        if day is None:
+            raise forms.ValidationError(f"{MIN_DIARY_YEAR}년 이후의 날짜를 선택해주세요.")
+        if day > timezone.localdate():
+            raise forms.ValidationError("미래 날짜는 선택할 수 없습니다.")
+        return value
 

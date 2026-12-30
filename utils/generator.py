@@ -28,12 +28,12 @@ def generate_interpretation(user_dream, retrieved_items):
 ### 해석:"""
 
     response = openai.chat.completions.create(
-        model="gpt-4",
+        model="gpt-6-luna",
         messages=[
             {"role": "system", "content": "당신은 꿈 해몽 전문가입니다."},
             {"role": "user", "content": prompt}
         ],
-        temperature=0.7
+        reasoning_effort="none"
     )
 
     return response.choices[0].message.content.strip()
