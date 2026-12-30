@@ -2,6 +2,7 @@
 import os
 import json
 import calendar
+import logging
 from collections import defaultdict, Counter
 from datetime import date, datetime
 from datetime import timezone as py_timezone
@@ -11,12 +12,12 @@ from urllib.parse import urlsplit
 import openai
 import faiss
 import numpy as np
-import pandas as pd
+from openai import OpenAIError
 from dateutil.relativedelta import relativedelta
 
 # --- Django ---
 from django.conf import settings
-from django.http import JsonResponse, HttpResponse
+from django.http import Http404, JsonResponse, HttpResponse
 from django.shortcuts import render, redirect, resolve_url
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, get_user_model, update_session_auth_hash
@@ -28,10 +29,11 @@ from django.db.models import Count
 
 # --- 로컬 앱 ---
 from .models import Interpretation, Diary
-from .forms import DiaryForm, MyPageForm, RegisterForm
+from .forms import MIN_DIARY_YEAR, DiaryForm, MyPageForm, RegisterForm
 from .rate_limits import check_ai_limit
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 
 
 # ------------------------------
@@ -44,6 +46,10 @@ if OPENAI_API_KEY:
     openai.api_key = OPENAI_API_KEY
 else:
     print("❌ .env에 OPENAI_API_KEY가 없습니다.")
+
+# 응답이 없는 요청이 서버를 오래 붙잡지 않도록 제한한다. (라이브러리 기본값: 10분, 재시도 2회)
+openai.timeout = settings.AI_TIMEOUT
+openai.max_retries = 1
 
 
 def index(request):
@@ -105,12 +111,56 @@ def get_embedding(text, model="text-embedding-3-small"):
     return np.array([response.data[0].embedding], dtype='float32')
 
 
+class AIResponseError(Exception):
+    """AI가 약속한 형식으로 답하지 않았을 때 (답변 거부, 길이 초과로 잘린 답변 포함)"""
+
+
+def ask_ai(system, prompt, properties):
+    """properties에 정의한 항목을 모두 채운 JSON 답변을 받아 dict로 반환하는 함수"""
+    response = openai.chat.completions.create(
+        model=settings.AI_MODEL,
+        messages=[
+            {"role": "system", "content": system},
+            {"role": "user", "content": prompt}
+        ],
+        # 추론 과정이 출력 토큰 한도를 쓰지 않도록 끈다.
+        reasoning_effort="none",
+        max_completion_tokens=settings.AI_MAX_OUTPUT_TOKENS,
+        response_format={
+            "type": "json_schema",
+            "json_schema": {
+                "name": "dream_answer",
+                "strict": True,
+                "schema": {
+                    "type": "object",
+                    "properties": properties,
+                    "required": list(properties),
+                    "additionalProperties": False,
+                },
+            },
+        },
+    )
+    try:
+        answer = json.loads(response.choices[0].message.content)
+        answer = {key: answer[key] for key in properties}
+    except (TypeError, ValueError, KeyError) as e:
+        raise AIResponseError(f"finish_reason={response.choices[0].finish_reason}") from e
+
+    if not str(answer['interpretation']).strip():
+        raise AIResponseError("해몽 내용이 비어 있음")
+    return answer
+
+
+def format_keywords(keywords):
+    """키워드를 최대 3개까지 쉼표로 이어 붙인다. (3 * 30자 + 구분자 < Interpretation.keywords의 100자)"""
+    words = [word.strip()[:30] for word in ','.join(map(str, keywords)).split(',')]
+    return ', '.join([word for word in words if word][:3])
+
+
 def generate_llm_response(user_dream, retrieved_data, categories_data):
     """검색된 데이터와 분류 기준을 바탕으로 LLM에게 최종 답변을 요청하는 함수"""
-    retrieved_data_json = json.dumps(retrieved_data, ensure_ascii=False)
-    retrieved_items = json.loads(retrieved_data_json)
     reference_texts = []
-    for i, item in enumerate(retrieved_items):
+    for i, item in enumerate(retrieved_data):
         clean_dream = item.get('꿈', '').strip()
         clean_interp = item.get('해몽', '').strip()
         reference_texts.append(f"{i + 1}. 꿈: {clean_dream}\n   해몽: {clean_interp}")
@@ -118,13 +168,13 @@ def generate_llm_response(user_dream, retrieved_data, categories_data):
     reference_section = "\n\n".join(reference_texts)
 
     prompt = f"""
-    당신은 꿈 해몽과 분류에 매우 능숙한 AI 전문가입니다. 당신의 임무는 아래 정보를 바탕으로 사용자의 꿈을 분석하고, 네 부분으로 구성된 답변을 생성하는 것입니다.
-    
+    당신은 꿈 해몽과 분류에 매우 능숙한 AI 전문가입니다. 당신의 임무는 아래 정보를 바탕으로 사용자의 꿈을 분석하는 것입니다.
+
     ---
     [분류 기준 정보]
     - 가능한 대분류: {categories_data['대분류']}
     - 가능한 소분류: {categories_data['소분류']}
-    
+
     [해몽 참고 정보]
     - 유사한 꿈 데이터베이스:
     {reference_section}
@@ -132,32 +182,43 @@ def generate_llm_response(user_dream, retrieved_data, categories_data):
     [사용자 꿈 이야기]:
     {user_dream}
     ---
-    [작업 지침 및 출력 형식]:
-    당신은 반드시 아래 4개의 부분으로 구성된 답변을 생성해야 합니다.
-    각 부분은 지정된 구분자로 시작해야 합니다.
-    **절대로, 절대로 각 부분에 제목이나 번호(예: "2. 상세 해몽:")를 붙이지 마세요. 오직 내용만 작성해야 합니다.**
-    
-    - **첫 번째 부분**: `[분류시작]`으로 시작합니다. [분류 기준 정보]를 참고하여 "대분류: [선택]\n소분류: [선택]" 형식으로 꿈을 분류하세요. 일치하는 것이 없으면 "대분류: 해당 없음\n소분류: 해당 없음" 이라고 적으세요.
-    
-    - **두 번째 부분**: `[해몽시작]`으로 시작합니다. "사용자님의 꿈을 자세히 살펴보니..." 와 같이 친근한 말투로 시작하여 상세한 해몽과 따뜻한 조언을 작성하세요.
-    
-    - **세 번째 부분**: `[키워드추출]`으로 시작합니다. 꿈의 의미를 압축하는 핵심 명사 키워드 3개를 쉼표(,)로 구분해서 나열하세요.
-    
-    - **네 번째 부분**: `[요약시작]`으로 시작합니다. 상세 해몽의 내용을 세 개의 문장으로 요약합니다.
+    [작업 지침]:
+    각 항목에는 제목이나 번호 없이 내용만 작성하세요.
     """
-    try:
-        response = openai.chat.completions.create(
-            model="gpt-4o",
-            messages=[
-                {"role": "system", "content": "당신은 꿈을 분석하고, 분류하고, 해몽하고, 요약하는 다재다능한 AI 전문가입니다."},
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0.7,
-            max_tokens=settings.AI_MAX_OUTPUT_TOKENS,
-        )
-        return response.choices[0].message.content
-    except Exception as e:
-        return f"AI 답변 생성 중 오류가 발생했습니다: {e}"
+    return ask_ai(
+        "당신은 꿈을 분석하고, 분류하고, 해몽하고, 요약하는 다재다능한 AI 전문가입니다.",
+        prompt,
+        {
+            "main_category": {
+                "type": "string",
+                "description": "[분류 기준 정보]에서 고른 대분류. 일치하는 것이 없으면 '해당 없음'",
+            },
+            "sub_category": {
+                "type": "string",
+                "description": "[분류 기준 정보]에서 고른 소분류. 일치하는 것이 없으면 '해당 없음'",
+            },
+            "interpretation": {
+                "type": "string",
+                "description": "\"사용자님의 꿈을 자세히 살펴보니...\"와 같이 친근한 말투로 시작하는 상세한 해몽과 따뜻한 조언",
+            },
+            "keywords": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "꿈의 의미를 압축하는 핵심 명사 키워드 3개",
+            },
+            "summary": {
+                "type": "string",
+                "description": "상세 해몽의 내용을 요약한 세 개의 문장",
+            },
+        },
+    )
+
+
+def ai_error_response(request, template, context):
+    """AI 호출에 실패했을 때의 안내 화면. 자세한 원인은 화면 대신 로그에만 남긴다."""
+    logger.exception("AI 호출 실패")
+    context['error'] = "AI가 답변을 생성하는 데 실패했습니다. 잠시 후 다시 시도해주세요."
+    return render(request, template, context, status=503)
 
 
 def ai_limit_response(request, template, context, retry_after):
@@ -171,77 +232,66 @@ def ai_limit_response(request, template, context, retry_after):
 def dream_interpreter(request):
     context = {'max_length': settings.AI_DREAM_MAX_LENGTH}
 
-    # GET 요청
-    if request.method == "GET":
+    if request.method != "POST":
         saved = request.session.pop('saved_dream', '')
         if saved:
             context['dream'] = saved
         return render(request, 'interpret.html', context)
 
     # POST 요청 (해몽하기 버튼 눌렀을 시)
-    elif request.method == "POST":
-        # 브라우저는 줄바꿈을 \r\n으로 보내므로, 화면의 글자 수와 맞도록 \n으로 통일
-        dream = request.POST.get('input_text', '').replace('\r\n', '\n').strip()
-        context['dream'] = dream
+    # 브라우저는 줄바꿈을 \r\n으로 보내므로, 화면의 글자 수와 맞도록 \n으로 통일
+    dream = request.POST.get('input_text', '').replace('\r\n', '\n').strip()
+    context['dream'] = dream
 
-        if len(dream) > settings.AI_DREAM_MAX_LENGTH:
-            context['error'] = f"꿈 내용은 {settings.AI_DREAM_MAX_LENGTH}자 이내로 입력해주세요."
-            return render(request, 'interpret.html', context, status=400)
+    if len(dream) > settings.AI_DREAM_MAX_LENGTH:
+        context['error'] = f"꿈 내용은 {settings.AI_DREAM_MAX_LENGTH}자 이내로 입력해주세요."
+        return render(request, 'interpret.html', context, status=400)
 
-        request.session['saved_dream'] = dream
+    request.session['saved_dream'] = dream
 
-        if dream and faiss_index is not None:
-            retry_after = check_ai_limit(request)
-            if retry_after:
-                return ai_limit_response(request, 'interpret.html', context, retry_after)
-
-            # 1. 사용자 꿈 임베딩 및 Faiss 검색
-            query_vector = get_embedding(dream)
-            k = 5
-            distances, indices = faiss_index.search(query_vector, k)
-            retrieved_results = [metadata[i] for i in indices[0]]
-
-            # 2. LLM 호출하여 원본 답변 생성
-            raw_answer = generate_llm_response(dream, retrieved_results, categories)
-
-            # 3. LLM 답변을 4개의 부분으로 파싱
-            try:
-                _, classification_part = raw_answer.split("[분류시작]", 1)
-                classification_part, interpretation_part = classification_part.split("[해몽시작]", 1)
-                interpretation_part, keywords_part = interpretation_part.split("[키워드추출]", 1)
-                keywords_part, summary_part = keywords_part.split("[요약시작]", 1)
-
-                context['classification_result'] = classification_part.strip()
-                context['interpretation_result'] = interpretation_part.strip()
-                context['keywords_result'] = keywords_part.strip()
-                context['summary_result'] = summary_part.strip().replace('`', "")
-
-                # 로그인한 사용자일 시, 해몽로그를 DB 에 저장하고 해당 로그의 pk를 session 에 저장
-                # 세션에 저장된 pk로 찾아서 일기장 작성에 뿌려준다.
-                if request.user.is_authenticated:
-                    interpretation = Interpretation(
-                        user=request.user,
-                        input_text=dream,
-                        result=context['interpretation_result'],
-                        keywords=context['keywords_result'],
-                        summary=context['summary_result'],
-                    )
-
-                    interpretation.save()
-                    context['interpret_pk'] = interpretation.pk
-
-            except ValueError:
-                # LLM이 형식에 맞지 않게 답변했을 경우를 대비한 예외 처리
-                context['error'] = "AI가 답변을 생성하는 데 실패했습니다. 잠시 후 다시 시도해주세요."
-                context['interpretation_result'] = raw_answer  # 원본 답변이라도 보여줌
-        else:
-            # 기타 오류 처리
-            if not dream:
-                context['error'] = "꿈 내용을 입력해주세요."
-            else:
-                context['error'] = "해몽 데이터베이스를 불러올 수 없습니다. 관리자에게 문의하세요."
-
+    if not dream:
+        context['error'] = "꿈 내용을 입력해주세요."
         return render(request, 'interpret.html', context)
+
+    if faiss_index is None:
+        context['error'] = "해몽 데이터베이스를 불러올 수 없습니다. 관리자에게 문의하세요."
+        return render(request, 'interpret.html', context, status=503)
+
+    retry_after = check_ai_limit(request)
+    if retry_after:
+        return ai_limit_response(request, 'interpret.html', context, retry_after)
+
+    try:
+        # 1. 사용자 꿈 임베딩 및 Faiss 검색
+        query_vector = get_embedding(dream)
+        k = 5
+        distances, indices = faiss_index.search(query_vector, k)
+        # 저장된 꿈이 k개보다 적으면 faiss가 빈 자리를 -1로 채운다.
+        retrieved_results = [metadata[i] for i in indices[0] if i >= 0]
+
+        # 2. LLM 호출
+        answer = generate_llm_response(dream, retrieved_results, categories)
+    except (OpenAIError, AIResponseError):
+        return ai_error_response(request, 'interpret.html', context)
+
+    context['classification_result'] = f"대분류: {answer['main_category']}\n소분류: {answer['sub_category']}"
+    context['interpretation_result'] = answer['interpretation'].strip()
+    context['keywords_result'] = format_keywords(answer['keywords'])
+    context['summary_result'] = answer['summary'].strip()
+
+    # 로그인한 사용자일 시, 해몽로그를 DB 에 저장하고
+    # 화면의 '내 일기장에 추가' 버튼이 해당 로그의 pk를 일기 작성 화면으로 넘긴다.
+    if request.user.is_authenticated:
+        interpretation = Interpretation.objects.create(
+            user=request.user,
+            input_text=dream,
+            result=context['interpretation_result'],
+            keywords=context['keywords_result'],
+            summary=context['summary_result'],
+        )
+        context['interpret_pk'] = interpretation.pk
+
+    return render(request, 'interpret.html', context)
 
 
 # ------------------------------
@@ -249,9 +299,14 @@ def dream_interpreter(request):
 # ------------------------------
 def dream_dict(request):
     # 1) 원본 JSON 로드
-    METADATA_PATH
-    with open(METADATA_PATH, encoding='utf-8') as f:
-        raw = json.load(f)
+    try:
+        with open(METADATA_PATH, encoding='utf-8') as f:
+            raw = json.load(f)
+    except (OSError, ValueError):
+        logger.exception("꿈 사전 데이터를 불러오지 못함")
+        return render(request, 'dict.html', {
+            'error': "꿈 사전 데이터를 불러올 수 없습니다. 잠시 후 다시 시도해주세요.",
+        }, status=503)
 
     # 2) 클리닝 & 데이터 재구성
     data = []
@@ -318,13 +373,7 @@ def generate_interpretation(keywords):
        예: 돼지꿈 = 재물, 까마귀꿈 = 불길함, 용꿈 = 태몽/성공
     3. 키워드 간의 조합이 가지는 복합적인 의미도 함께 분석해주세요.
     4. 전통적인 상징으로 보기 어려운 키워드가 포함된 경우, 솔직하게 "최근의 관심사나 개인적인 경험이 반영된 것일 수 있다"고 안내해주세요.
-    5. 설명은 아래와 같이 구성해주세요:
-
-    [해몽]  
-    (해몽 내용)
-
-    [요약]  
-    (2~3문장으로 요약)
+    5. 해몽과 요약에는 제목 없이 내용만 작성해주세요.
 
 
     [예외 지침]:
@@ -337,20 +386,14 @@ def generate_interpretation(keywords):
     - 이모티콘/줄임말/구어체는 사용하지 마세요.
     """
 
-    response = openai.chat.completions.create(
-        model="gpt-4o",
-        messages=[
-            {"role": "system", "content": "당신은 숙련된 꿈 해몽가입니다."},
-            {"role": "user", "content": prompt}
-        ],
-        temperature=0.7,
-        max_tokens=settings.AI_MAX_OUTPUT_TOKENS,
-    )
-    return response.choices[0].message.content
+    return ask_ai("당신은 숙련된 꿈 해몽가입니다.", prompt, {
+        "interpretation": {"type": "string", "description": "해몽 내용"},
+        "summary": {"type": "string", "description": "해몽을 2~3문장으로 요약한 내용"},
+    })
 
 
 def dream_combiner(request):
-    context = {"loading": False, "max_length": settings.AI_KEYWORD_MAX_LENGTH}
+    context = {"max_length": settings.AI_KEYWORD_MAX_LENGTH}
 
     if request.method == "POST":
         kw1 = request.POST.get("kw1", "").strip()
@@ -370,19 +413,14 @@ def dream_combiner(request):
             if retry_after:
                 return ai_limit_response(request, "combine.html", context, retry_after)
 
-            context["loading"] = True
-
-            result = generate_interpretation(keywords)
             try:
-                _, interp = result.split("[해몽]", 1)
-                interp, summary = interp.split("[요약]", 1)
-            except:
-                interp, summary = result, ""
+                answer = generate_interpretation(keywords)
+            except (OpenAIError, AIResponseError):
+                return ai_error_response(request, "combine.html", context)
 
             context.update({
-                "interpretation": interp.strip(),
-                "summary": summary.strip(),
-                "loading": False,
+                "interpretation": answer["interpretation"].strip(),
+                "summary": answer["summary"].strip(),
             })
 
     return render(request, "combine.html", context)
@@ -391,6 +429,14 @@ def dream_combiner(request):
 # ------------------------------
 # 4. 꿈 일기장
 # ------------------------------
+def split_month(yyyymm):
+    """202601 -> (2026, 1). 달력에 없는 달이면 404"""
+    year, month = divmod(yyyymm, 100)
+    if not (MIN_DIARY_YEAR <= year <= 2100 and 1 <= month <= 12):
+        raise Http404
+    return year, month
+
+
 @login_required
 def diary_list(request, yyyymm=None):
     # 1) 파라미터 없으면 오늘 기준으로 리다이렉트
@@ -399,8 +445,7 @@ def diary_list(request, yyyymm=None):
         return redirect('diary_list', yyyymm=today.year * 100 + today.month)
 
     # 2) 연·월 분해
-    year = yyyymm // 100
-    month = yyyymm % 100
+    year, month = split_month(yyyymm)
 
     # 3) 오늘 하이라이트용
     today = timezone.localdate()
@@ -550,23 +595,17 @@ def interpretation_not_found(request):
 
 @login_required
 def diary_write(request):
-    if request.method == "GET":
+    if request.method != "POST":
         return render(request, "inaccessible.html")
-        # form = DiaryForm()
-        # return render(request, 'diary-write.html', {
-        #     'form': form,
-        # })
 
-    elif request.method == "POST":
-        interpretation = get_own_interpretation(request)
-        if interpretation is None:
-            return interpretation_not_found(request)
+    interpretation = get_own_interpretation(request)
+    if interpretation is None:
+        return interpretation_not_found(request)
 
-        context = {}
-        context['interpretation'] = interpretation
-        context['form'] = DiaryForm()
-
-        return render(request, "diary-write.html", context)
+    return render(request, "diary-write.html", {
+        'interpretation': interpretation,
+        'form': DiaryForm(),
+    })
 
 
 @login_required
@@ -603,16 +642,13 @@ def diary_update(request, pk):
 
         # 일기가 존재한다면, 현재 로그인한 사용자의 것인지 확인
         if diary.user == request.user:
-            if request.method == "GET":
-                form = DiaryForm(instance=diary)
-                # 본인의 일기가 맞으면, 정상적으로 상세 페이지로 ㄱㄱ
-                return render(request, 'diary-update.html', {'form': form, 'diary': diary})
+            form = DiaryForm(request.POST if request.method == "POST" else None, instance=diary)
+            if form.is_valid():
+                form.save()  # 유효성 검사를 통과하면 DB에 변경사항을 저장합니다.
+                return render(request, 'diary-updateOk.html', {'pk': diary.pk})  # 수정 후 상세 페이지로 이동합니다.
 
-            elif request.method == "POST":
-                form = DiaryForm(request.POST, instance=diary)
-                if form.is_valid():
-                    form.save()  # 유효성 검사를 통과하면 DB에 변경사항을 저장합니다.
-                    return render(request, 'diary-updateOk.html', {'pk': diary.pk})  # 수정 후 상세 페이지로 이동합니다.
+            # 처음 열었거나 입력 오류가 있으면 수정 화면을 보여줍니다.
+            return render(request, 'diary-update.html', {'form': form, 'diary': diary})
 
         else:
             # 일기는 존재하지만, 다른 사람의 것일 경우
@@ -627,10 +663,6 @@ def diary_update(request, pk):
         return render(request, 'diary-access-limit.html', {
             'error_message': error_message,
         })
-
-
-def diary_updateOk(request, pk):
-    return render(request, 'diary-updateOk.html', {'pk': pk})
 
 
 @login_required
@@ -663,8 +695,7 @@ def report_base(request):
 # 1. 꿈 종류 및 감정 분석 차트, 꿈 키워드 클라우드
 @login_required
 def report(request, yyyymm):
-    year = yyyymm // 100
-    month = yyyymm % 100
+    year, month = split_month(yyyymm)
 
     # 현재 연/월 기준 날짜
     today = date.today()
@@ -695,7 +726,7 @@ def report(request, yyyymm):
         .annotate(count=Count('id'))
         .order_by('-count')
     )
-    dream_labels = [item['dream_type__type'] for item in dream_counts]
+    dream_labels = [item['dream_type__type'] or '미분류' for item in dream_counts]
     dream_data = [item['count'] for item in dream_counts]
 
     emotion_counts = (
@@ -703,7 +734,7 @@ def report(request, yyyymm):
         .annotate(count=Count('id'))
         .order_by('-count')
     )
-    emotion_labels = [item['emotion__name'] for item in emotion_counts]
+    emotion_labels = [item['emotion__name'] or '기록 없음' for item in emotion_counts]
     emotion_icons = [item['emotion__icon'] for item in emotion_counts]
     emotion_data = [item['count'] for item in emotion_counts]
 
@@ -717,7 +748,7 @@ def report(request, yyyymm):
     keyword_items = list(keywords_counter.items())  # ex. [('돈', 3), ('연애', 2)]
 
     # 감정 & 키워드 연계 분석
-    emotion_keyword_data = analyze_emotion_keywords(request.user, year, month)
+    emotion_keyword_data = analyze_emotion_keywords(diaries)
 
     context = {
         'year': year,
@@ -752,71 +783,19 @@ def report(request, yyyymm):
 
 
 # 2. 감정별 키워드 연관성 분석
-def analyze_emotion_keywords(user, year, month):
-    print(user)
-    """
-    특정 사용자의 지정된 월별 일기 데이터를 받아, 감정별 상위 키워드를 분석하는 함수
-    """
-    # calendar.monthrange(year, month)는 (요일, 마지막 날짜)를 반환합니다.
-    _, last_day = calendar.monthrange(year, month)
-    start_date = timezone.datetime(year, month, 1)
-    end_date = timezone.datetime(year, month, last_day, 23, 59, 59)
+def analyze_emotion_keywords(diaries):
+    """일기 목록을 받아, 감정별로 가장 많이 나온 키워드 3개를 뽑는 함수"""
+    counters = defaultdict(Counter)
+    for diary in diaries:
+        # 감정이나 해몽이 삭제된 일기는 분석에서 제외한다.
+        if diary.emotion and diary.interpretation and diary.interpretation.keywords:
+            keywords = [k.strip() for k in diary.interpretation.keywords.split(',') if k.strip()]
+            counters[str(diary.emotion)].update(keywords)
 
-    # 2. __range를 사용하여 해당 월의 모든 데이터를 조회합니다.
-    diaries = Diary.objects.filter(
-        user=user,
-        date__range=(start_date, end_date)
-    ).values('emotion__icon', 'emotion__name', 'interpretation__keywords')
-
-    # [디버깅] 1. 필터링된 쿼리셋 확인
-    # print("\n[Debug 1] Filtered Diaries QuerySet:")
-    # print(diaries)
-
-    if not diaries.exists():
-        return {}  # 분석할 데이터가 없으면 빈 딕셔너리를 반환합니다.
-
-    # 2. 데이터를 Pandas DataFrame으로 변환합니다.
-    df = pd.DataFrame(list(diaries))
-
-    # [디버깅] 2. 생성된 데이터프레임 확인
-    # print("\n[Debug 2] Pandas DataFrame:")
-    # print(df)
-
-    # 아이콘과 이름을 합쳐 새로운 그룹 기준 열을 만듭니다.
-    df['emotion_label'] = df['emotion__icon'] + ' ' + df['emotion__name']
-
-    # 3. 새로 만든 'emotion_label' 열로 데이터를 그룹화합니다.
-    emotion_groups = df.groupby('emotion_label')
-
-    analysis_result = {}
-
-    # 4. 각 감정 그룹을 순회하며 키워드 빈도를 계산합니다.
-    for emotion, group_df in emotion_groups:
-
-        # [디버깅] 3. 각 감정 그룹별 데이터 확인
-        # print(f"\n[Debug 3] Processing Emotion Group: {emotion}")
-        # print(group_df)
-
-        # 4-1. 해당 감정 그룹의 모든 키워드들을 하나의 리스트로 합칩니다.
-        all_keywords = []
-        for keywords in group_df['interpretation__keywords']:
-            keyword_list = [keyword.strip() for keyword in keywords.split(',')]
-            all_keywords.extend(keyword_list)
-
-        if not all_keywords:
-            continue
-
-        # 5. 키워드 빈도를 계산합니다.
-        keyword_counts = Counter(all_keywords)
-
-        # 6. 가장 빈도가 높은 상위 3개의 키워드를 추출합니다.
-        top_3_keywords = keyword_counts.most_common(3)
-
-        # 결과 딕셔너리에 저장 (키워드 이름만 저장)
-        analysis_result[emotion] = [keyword for keyword, count in top_3_keywords]
-        # print(analysis_result)
-
-    return analysis_result
+    return {
+        emotion: [keyword for keyword, _ in counter.most_common(3)]
+        for emotion, counter in sorted(counters.items()) if counter
+    }
 
 
 # ------------------------------

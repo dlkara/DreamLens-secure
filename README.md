@@ -12,6 +12,7 @@
 | 1단계 | 일기 작성·삭제 권한 확인, 비밀키 분리, AI 호출 제한 | [#1](https://github.com/dlkara/DreamLens-secure/pull/1) |
 | 2단계 | 스크립트 삽입(XSS) 차단, 회원 정보 검증, 로그인 시도 제한 | [#2](https://github.com/dlkara/DreamLens-secure/pull/2) |
 | 3단계 | 마이그레이션 복구, 취약 패키지 업데이트, HTTPS 설정 | [#3](https://github.com/dlkara/DreamLens-secure/pull/3) |
+| 4단계 | 서버 오류(500) 수정, AI 응답 형식과 오류 처리 개선, 종료 예정 AI 모델 교체 | [#5](https://github.com/dlkara/DreamLens-secure/pull/5) |
 
 사용자가 입력한 꿈을 LLM으로 해석하고, 꿈 일기와 월별 리포트를 통해 감정·꿈 유형·키워드를 기록하고 분석할 수 있는 Django 기반 웹 서비스입니다.
 
