@@ -1,4 +1,4 @@
-"""OpenAI 호출과 로그인 시도 횟수 제한"""
+"""OpenAI 호출, 로그인 시도, 아이디 중복 확인, 회원가입의 횟수 제한"""
 import hashlib
 import ipaddress
 import time
@@ -59,6 +59,16 @@ def check_ai_limit(request):
         or _hit(client, limits['day'], DAY)
         or _hit('global', settings.AI_GLOBAL_DAILY_LIMIT, DAY)
     )
+
+
+def check_username_limit(request):
+    """확인해도 되면 0, 한도를 넘었으면 다시 시도할 수 있을 때까지 남은 초를 반환한다."""
+    return _hit(f'username:{_client_ip(request)}', settings.USERNAME_CHECK_LIMIT, settings.USERNAME_CHECK_WINDOW)
+
+
+def check_register_limit(request):
+    """가입을 시도해도 되면 0, 한도를 넘었으면 다시 시도할 수 있을 때까지 남은 초를 반환한다."""
+    return _hit(f'register:{_client_ip(request)}', settings.REGISTER_LIMIT, settings.REGISTER_WINDOW)
 
 
 def _login_keys(request, username):

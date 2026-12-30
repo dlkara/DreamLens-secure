@@ -163,6 +163,14 @@ LOGIN_LIMIT_WINDOW = 15 * 60    # 집계 시간(초)
 LOGIN_MAX_FAILURES = 5          # 같은 IP에서 한 계정에 대한 최대 실패 횟수
 LOGIN_MAX_FAILURES_PER_IP = 30  # 같은 IP에서 모든 계정을 합친 최대 실패 횟수
 
+# 아이디 중복 확인 제한 (가입된 아이디를 대량으로 알아내지 못하도록 IP별로 집계)
+USERNAME_CHECK_WINDOW = 10 * 60  # 집계 시간(초)
+USERNAME_CHECK_LIMIT = 20        # 집계 시간 동안 최대 확인 횟수
+
+# 회원가입 제한 (입력 오류로 실패한 시도도 집계). 학교나 회사처럼 IP를 함께 쓰는 곳을 고려해 넉넉하게 둔다.
+REGISTER_WINDOW = 60 * 60  # 집계 시간(초)
+REGISTER_LIMIT = 30        # 같은 IP에서 집계 시간 동안 최대 시도 횟수
+
 # 호출 횟수를 저장하는 캐시. 로컬 메모리는 프로세스마다 따로 집계되므로
 # 워커를 여러 개 띄우는 환경에서는 Redis 같은 공유 캐시로 바꿔야 한다.
 CACHES = {
