@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 from io import StringIO
 from pathlib import Path
@@ -103,6 +104,26 @@ class AiLimitTests(TestCase):
         self.assertEqual((saved.result, saved.summary), ('해몽 결과', '요약'))
         self.assertEqual(response.context['interpretation'], saved)
         self.assertContains(response, '대분류: 사람\n소분류: 가족')
+
+    def test_dream_is_kept_in_session_only_until_login(self):
+        self.interpret('비회원 꿈')
+        self.assertEqual(self.client.session['saved_dream'], '비회원 꿈')
+        self.login_user()
+        self.assertContains(self.client.get(reverse('dream_interpreter')), '비회원 꿈')
+        self.assertNotIn('saved_dream', self.client.session)
+        self.interpret('회원 꿈')
+        self.assertNotIn('saved_dream', self.client.session)
+
+    def test_missing_api_key_shows_message(self):
+        mock.patch.stopall()
+        ai.get_client.cache_clear()
+        self.addCleanup(ai.get_client.cache_clear)
+        with (
+            mock.patch.dict(os.environ), override_settings(OPENAI_API_KEY=None),
+            self.assertLogs(dreams.logger, 'ERROR'),
+        ):
+            os.environ.pop('OPENAI_API_KEY', None)
+            self.assertEqual(self.combine('용').status_code, 503)
 
     def test_answer_format_is_requested(self):
         self.interpret()
