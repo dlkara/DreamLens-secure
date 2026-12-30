@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>DreamLens</title>
+</head>
+<body>
+    <p id="message" data-url="{{ url }}">{{ message }}</p>
+    <script>
+        const message = document.getElementById('message');
+        alert(message.textContent);
+        if (message.dataset.url) {
+            location.replace(message.dataset.url);
+        } else {
+            history.back();
+        }
+    </script>
+</body>
+</html>

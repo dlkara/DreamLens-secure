@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}꿈 사전 - DreamLens{% endblock %}
+
+{% block content %}
+<main class="container dict-page py-4">
+    <h1 class="page-title mb-4 text-center">꿈 사전</h1>
+
+    {% if error %}
+    {% include 'includes/error.html' %}
+    {% else %}
+    <form id="dict-form" method="get" class="dict-form mb-6">
+        <div class="form-group mb-4">
+            <label class="form-label" for="category">대분류</label>
+            <select name="category" id="category" class="form-select">
+                <option value="">--선택--</option>
+                {% for name in categories %}
+                <option value="{{ name }}" {% if name == category %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group mb-4">
+            <label class="form-label" for="subcategory">소분류</label>
+            <select name="subcategory" id="subcategory" class="form-select" {% if not subcategories %}disabled{% endif %}>
+                <option value="">--선택--</option>
+                {% for name in subcategories %}
+                <option value="{{ name }}" {% if name == subcategory %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+
+    {% if dreams %}
+    <p id="result-count" class="text-sm text-gray-600 mb-4">{{ dreams|length }}개 결과</p>
+    {% endif %}
+
+    <div class="result-table-wrapper">
+        <table id="result-table" class="result-table w-full">
+            <thead>
+                <tr>
+                    <th class="text-left py-2 px-3">꿈</th>
+                    <th class="text-left py-2 px-3">해몽</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in dreams %}
+                <tr class="border-t">
+                    <td class="py-2 px-3">{{ item.꿈 }}</td>
+                    <td class="py-2 px-3">{{ item.해몽 }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="2" class="p-4 text-center text-gray-500">대분류와 소분류를 선택해주세요.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</main>
+{% endblock %}
+
+{% block scripts %}
+{% if not error %}<script src="{% static 'js/dict.js' %}"></script>{% endif %}
+{% endblock %}

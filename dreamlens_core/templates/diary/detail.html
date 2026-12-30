@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}꿈 일기 보기 - DreamLens{% endblock %}
+
+{% block content %}
+<div class="diary-detail-page">
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="fas fa-moon" style="color: var(--color-purple-main); margin-right: 12px;"></i>
+                {{ diary.date|date:"Y년 n월 j일" }}의 꿈
+            </h1>
+            <p class="page-subtitle">기록된 꿈의 조각들을 다시 살펴보세요</p>
+        </div>
+
+        <div class="diary-detail-card">
+            <div class="diary-detail-content">
+                <div class="detail-section">
+                    <div class="detail-header">
+                        <i class="fas fa-cloud detail-icon"></i>
+                        <h3 class="detail-title">꿈 내용</h3>
+                    </div>
+                    <div class="detail-field">{{ diary.interpretation.input_text }}</div>
+                </div>
+
+                <div class="detail-section main-interpretation">
+                    <div class="detail-header">
+                        <i class="fas fa-magic detail-icon"></i>
+                        <h3 class="detail-title">AI 해몽 결과</h3>
+                    </div>
+                    <div class="detail-field interpretation-content">{{ diary.interpretation.result }}</div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-header">
+                        <i class="fas fa-tags detail-icon"></i>
+                        <h3 class="detail-title">핵심 키워드</h3>
+                    </div>
+                    <div class="detail-field keywords-content">{{ diary.interpretation.keywords }}</div>
+                </div>
+
+                <div class="detail-divider"></div>
+
+                <div class="dream-info-grid">
+                    <div class="detail-section">
+                        <div class="detail-header">
+                            <i class="fas fa-star detail-icon"></i>
+                            <h3 class="detail-title">꿈 종류</h3>
+                        </div>
+                        <div class="detail-badge dream-type-badge">
+                            {{ diary.dream_type|default:"미분류" }}
+                        </div>
+                    </div>
+
+                    <div class="detail-section">
+                        <div class="detail-header">
+                            <i class="fas fa-heart detail-icon"></i>
+                            <h3 class="detail-title">감정</h3>
+                        </div>
+                        <div class="detail-badge emotion-badge">
+                            {{ diary.emotion|default:"기록 없음" }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="diary-actions">
+                    <a href="{% url 'diary_list_base' %}" class="btn btn-secondary">
+                        <i class="fas fa-list btn-icon"></i>
+                        목록으로
+                    </a>
+                    <a href="{% url 'diary_update' diary.pk %}" class="btn btn-primary">
+                        <i class="fas fa-edit btn-icon"></i>
+                        수정하기
+                    </a>
+                    <form method="post" action="{% url 'diary_delete' %}" class="delete-form" onsubmit="return confirm('삭제하시겠습니까?')">
+                        {% csrf_token %}
+                        <input type="hidden" name="pk" value="{{ diary.pk }}">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-trash btn-icon"></i>
+                            삭제하기
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
