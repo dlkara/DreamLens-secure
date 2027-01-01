@@ -9,7 +9,7 @@ from openai import OpenAI, OpenAIError
 
 from .demo import answers as demo_answers
 from .demo.vectors import embed as demo_embed
-from .dream_data import load_categories, search_similar_dreams
+from .dream_data import clean_text, load_categories, search_similar_dreams
 
 TEXT = {"type": "string"}
 
@@ -85,15 +85,30 @@ def format_keywords(keywords):
     return ', '.join([word for word in words if word][:3])
 
 
+def format_references(items):
+    """화면과 프롬프트에 함께 쓰는 참고 꿈 목록. 분류가 없는 데이터도 있다."""
+    return [
+        {
+            'category': clean_text(item.get('대분류', '')),
+            'subcategory': clean_text(item.get('소분류', '')),
+            'dream': clean_text(item.get('꿈', '')),
+            'interpretation': clean_text(item.get('해몽', '')),
+        }
+        for item in items
+    ]
+
+
 def interpret_dream(dream):
     if settings.DEMO_MODE:
         answer = demo_answers.interpret_dream(dream)
         answer['keywords'] = format_keywords(answer['keywords'])
+        answer['references'] = format_references(answer['references'])
         return answer
 
-    references = "\n\n".join(
-        f"{number}. 꿈: {item.get('꿈', '').strip()}\n   해몽: {item.get('해몽', '').strip()}"
-        for number, item in enumerate(search_similar_dreams(embed([dream])), 1)
+    references = format_references(search_similar_dreams(embed([dream])))
+    reference_text = "\n\n".join(
+        f"{number}. 꿈: {item['dream']}\n   해몽: {item['interpretation']}"
+        for number, item in enumerate(references, 1)
     )
     main_categories, sub_categories = load_categories()
 
@@ -107,7 +122,7 @@ def interpret_dream(dream):
 
 [해몽 참고 정보]
 - 유사한 꿈 데이터베이스:
-{references}
+{reference_text}
 ---
 [사용자 꿈 이야기]:
 {dream}
@@ -136,6 +151,7 @@ def interpret_dream(dream):
         },
     )
     answer['keywords'] = format_keywords(answer['keywords'])
+    answer['references'] = references
     return answer
 
 

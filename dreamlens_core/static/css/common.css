@@ -534,6 +534,11 @@ input[type="date"].form-input::-webkit-calendar-picker-indicator {
     min-height: calc(100vh - 64px);
 }
 
+/* 결과 카드를 펼쳐도 본문 폭이 바뀌지 않게 한다 */
+.interpret-page > .container {
+    width: 100%;
+}
+
 .page-header {
     text-align: center;
     margin-bottom: 32px;
@@ -600,6 +605,91 @@ input[type="date"].form-input::-webkit-calendar-picker-indicator {
 .main-result {
     border-color: var(--color-purple-light);
     background: linear-gradient(135deg, rgba(196, 181, 253, 0.05) 0%, rgba(253, 230, 138, 0.05) 100%);
+}
+
+.references-card {
+    overflow-wrap: anywhere;
+}
+
+/* 네이티브 화살표 대신 직접 그린 화살표를 써서 모든 브라우저에서 같은 모양이 나오게 한다 */
+.references-summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.references-summary::-webkit-details-marker {
+    display: none;
+}
+
+.references-summary::after {
+    content: "▾";
+    margin-left: auto;
+    padding-left: 8px;
+    color: var(--color-purple-dark);
+    font-size: var(--font-size-lg);
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+
+.references-details[open] > .references-summary::after {
+    transform: rotate(180deg);
+}
+
+.references-summary:focus-visible {
+    outline: 2px solid var(--color-purple-light);
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+.references-summary .result-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.references-details[open] > .references-summary {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--color-gray-100);
+}
+
+.references-note {
+    margin: 0 0 16px;
+    font-size: var(--font-size-sm);
+    color: var(--color-gray-500);
+}
+
+.references-list {
+    margin: 0;
+    padding-left: 1.5em;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    line-height: 1.6;
+    color: var(--color-gray-700);
+    overflow-wrap: anywhere;
+}
+
+.references-category {
+    margin: 0 0 4px;
+    font-size: var(--font-size-sm);
+    color: var(--color-purple-dark);
+}
+
+.references-dream {
+    margin: 0 0 4px;
+    color: var(--color-gray-900);
+}
+
+.references-dream,
+.references-interpretation {
+    overflow-wrap: anywhere;
+}
+
+.references-interpretation {
+    margin: 0;
 }
 
 .result-header {

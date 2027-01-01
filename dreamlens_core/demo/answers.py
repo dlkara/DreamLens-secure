@@ -23,7 +23,7 @@ def find_examples(text, count=5):
 
 
 def interpret_dream(dream):
-    examples = find_examples(dream, count=1)
+    examples = find_examples(dream)
     if not examples:
         raise NoMatch
     best = examples[0]
@@ -33,6 +33,7 @@ def interpret_dream(dream):
         'interpretation': best['답변'],
         'keywords': list(best['키워드']),
         'summary': best['요약'],
+        'references': examples,
     }
 
 

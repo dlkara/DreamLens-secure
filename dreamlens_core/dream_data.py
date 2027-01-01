@@ -19,7 +19,7 @@ class DreamDataError(Exception):
     """데이터 파일이 없거나 읽을 수 없을 때"""
 
 
-def _clean(text):
+def clean_text(text):
     return text.strip().strip('"')
 
 
@@ -50,8 +50,8 @@ def load_dictionary():
     """{대분류: {소분류: [꿈, ...]}}"""
     dictionary = {}
     for item in load_metadata():
-        subcategories = dictionary.setdefault(_clean(item.get('대분류', '')), {})
-        subcategories.setdefault(_clean(item.get('소분류', '')), []).append(item)
+        subcategories = dictionary.setdefault(clean_text(item.get('대분류', '')), {})
+        subcategories.setdefault(clean_text(item.get('소분류', '')), []).append(item)
     return dictionary
 
 

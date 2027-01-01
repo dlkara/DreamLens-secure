@@ -97,6 +97,33 @@
             </div>
             {% endif %}
 
+            {% if answer.references %}
+            <div class="result-card references-card">
+                <details class="references-details">
+                    <summary class="references-summary">
+                        <span class="result-icon">📚</span>
+                        <h3 class="result-title">{% if demo_mode %}입력과 비슷한 예시 꿈{% else %}AI에 참고 자료로 전달한 꿈{% endif %} {{ answer.references|length }}개</h3>
+                    </summary>
+                    <div class="references-body">
+                        {% if not demo_mode %}
+                        <p class="references-note">비슷한 순서입니다. AI가 답변에 실제로 반영했는지는 알 수 없습니다.</p>
+                        {% endif %}
+                        <ol class="references-list">
+                            {% for reference in answer.references %}
+                            <li>
+                                {% if reference.category or reference.subcategory %}
+                                <p class="references-category">{% if reference.category %}{{ reference.category }}{% endif %}{% if reference.category and reference.subcategory %} · {% endif %}{% if reference.subcategory %}{{ reference.subcategory }}{% endif %}</p>
+                                {% endif %}
+                                <p class="references-dream"><strong>{{ reference.dream }}</strong></p>
+                                <p class="references-interpretation">{{ reference.interpretation }}</p>
+                            </li>
+                            {% endfor %}
+                        </ol>
+                    </div>
+                </details>
+            </div>
+            {% endif %}
+
             <div class="action-buttons">
                 {% if user.is_authenticated %}
                 <form action="{% url 'diary_write' %}" method="POST" class="action-form">

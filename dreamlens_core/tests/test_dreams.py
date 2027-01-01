@@ -137,6 +137,37 @@ class AiLimitTests(TestCase):
         self.assertTrue(schema['strict'])
         self.assertEqual(schema['schema']['required'], list(ANSWER))
 
+    def test_references_are_shown_and_sent_to_prompt(self):
+        items = [
+            {'대분류': '사람', '소분류': '가족', '꿈': '돈을 받는 꿈', '해몽': '재물이 들어옵니다'},
+            # 분류가 없는 데이터와 스크립트가 든 꿈
+            {'꿈': '</script><script>alert(1)</script>', '해몽': '조심하세요'},
+        ]
+        search = mock.patch.object(ai, 'search_similar_dreams', return_value=items).start()
+
+        response = self.interpret()
+
+        self.assertContains(response, 'AI에 참고 자료로 전달한 꿈 2개')
+        self.assertContains(response, '사람 · 가족')
+        self.assertContains(response, '돈을 받는 꿈')
+        self.assertContains(response, '재물이 들어옵니다')
+        self.assertContains(response, '&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt;')
+        self.assertNotContains(response, '</script><script>alert(1)</script>')
+        prompt = self.chat.call_args.kwargs['messages'][1]['content']
+        self.assertIn('1. 꿈: 돈을 받는 꿈\n   해몽: 재물이 들어옵니다', prompt)
+        self.assertIn('2. 꿈: </script><script>alert(1)</script>\n   해몽: 조심하세요', prompt)
+        search.assert_called_once()
+        self.assertEqual(self.embed.call_count, 1)
+        self.assertEqual(self.chat.call_count, 1)
+
+    def test_no_references_hides_card(self):
+        mock.patch.object(ai, 'search_similar_dreams', return_value=[]).start()
+
+        response = self.interpret()
+
+        self.assertContains(response, '해몽 결과')
+        self.assertNotContains(response, 'references-card')
+
     def test_missing_dream_database_does_not_use_quota(self):
         self.load_index.side_effect = dream_data.DreamDataError
         with self.assertLogs(dreams.logger, 'ERROR'):
