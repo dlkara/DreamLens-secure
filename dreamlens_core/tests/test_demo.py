@@ -65,6 +65,13 @@ class DemoTests(TestCase):
         saved = Interpretation.objects.get(user=self.user)
         self.assertEqual((saved.input_text, saved.result), (item['예문'], item['답변']))
 
+    def test_result_lists_examples_without_ai_wording(self):
+        response = self.client.post(reverse('dream_interpreter'), {'input_text': self.items[0]['예문']})
+
+        self.assertContains(response, '입력과 비슷한 예시 꿈')
+        self.assertNotContains(response, 'AI에 참고 자료로')
+        self.assertNotContains(response, 'AI가 답변에 실제로 반영')
+
     def test_unmatched_dream_shows_message_and_saves_nothing(self):
         self.client.force_login(self.user)
 
