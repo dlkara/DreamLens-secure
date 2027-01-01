@@ -8,7 +8,7 @@
     <div class="container">
         <div class="page-header text-center">
             <h1 class="page-title">🧠 꿈 조합기</h1>
-            <p class="page-subtitle">여러 꿈 키워드를 조합해 AI가 해몽해드려요.</p>
+            <p class="page-subtitle">{% if demo_mode %}키워드와 비슷한 예시 꿈의 해몽을 이어서 보여드려요.{% else %}여러 꿈 키워드를 조합해 AI가 해몽해드려요.{% endif %}</p>
         </div>
 
         <form method="post" id="dream-form" class="dream-form">
@@ -27,6 +27,7 @@
         {% include 'includes/error.html' %}
 
         {% if answer %}
+        {% if demo_mode %}<span class="demo-badge">예시 답변</span>{% endif %}
         <div class="result-box">
             <h3>🔮 해몽 결과는 …</h3>
             {{ answer.interpretation|linebreaks }}

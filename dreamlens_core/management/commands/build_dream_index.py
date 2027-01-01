@@ -2,6 +2,7 @@ import json
 
 import faiss
 import numpy as np
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from dreamlens_core.ai import AIError, embed
@@ -14,6 +15,9 @@ class Command(BaseCommand):
     help = "data/dream.json으로 꿈 사전 데이터와 유사 꿈 검색 색인을 만든다. (OpenAI 임베딩 비용 발생)"
 
     def handle(self, *args, **options):
+        if settings.DEMO_MODE:
+            # 데모 모드에서 만들면 실제 색인 파일을 예시 데이터로 덮어쓰게 된다.
+            raise CommandError("데모 모드에서는 실행할 수 없습니다.")
         try:
             source = json.loads(SOURCE_PATH.read_text(encoding='utf-8'))
         except (OSError, ValueError) as e:

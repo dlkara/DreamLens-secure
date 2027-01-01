@@ -4,7 +4,7 @@
 
 > AI 기반 꿈 해몽·기록·분석 웹 애플리케이션
 
-![CI](https://github.com/dlkara/DreamLens-secure/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/dlkara/DreamLens-v2/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Django](https://img.shields.io/badge/Django-5.2-092E20?logo=django&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)
@@ -39,18 +39,18 @@ DreamLens는 꿈 해몽과 꿈 일기를 한곳에서 쓸 수 있는 웹 서비�
 
 ## 보안 개선
 
-점검에서 찾은 문제와 수정 내용입니다. 테스트 83개를 작성했고, PR을 올리면 GitHub Actions에서 테스트와 패키지 취약점 검사가 실행됩니다.
+점검에서 찾은 문제와 수정 내용입니다. 테스트 99개를 작성했고, PR을 올리면 GitHub Actions에서 테스트와 패키지 취약점 검사가 실행됩니다.
 
 | 발견한 문제 | 수정 내용 | PR |
 | --- | --- | --- |
-| 로그인 없이 다른 사람의 일기 삭제 가능 | 로그인과 작성자 확인 | [#1](https://github.com/dlkara/DreamLens-secure/pull/1) |
-| AI 호출 횟수 제한 없음 | IP·계정·서비스 전체 한도 적용 | [#1](https://github.com/dlkara/DreamLens-secure/pull/1) |
-| 꿈 내용에 넣은 스크립트가 일기·리포트 화면에서 실행됨 (XSS) | `json_script`와 `textContent`로 출력 | [#2](https://github.com/dlkara/DreamLens-secure/pull/2) |
-| 로그인 시도 횟수 제한 없음 | 15분 동안 계정당 5회 실패하면 차단, 관리자 로그인에도 적용 | [#2](https://github.com/dlkara/DreamLens-secure/pull/2) |
-| 마이그레이션 파일이 빠져 새 DB 생성 실패 | Git 기록에서 복구 | [#3](https://github.com/dlkara/DreamLens-secure/pull/3) |
-| 형식이 틀린 AI 응답이 화면에 그대로 노출됨 | JSON 스키마로 응답을 받고, 형식이 틀리면 오류 안내만 표시 | [#5](https://github.com/dlkara/DreamLens-secure/pull/5) |
-| 889줄짜리 `views.py`, 회원 탈퇴 기능 없음 | 기능별로 파일 분리, 회원 탈퇴 추가 | [#6](https://github.com/dlkara/DreamLens-secure/pull/6) |
-| 아이디 중복 확인과 회원가입 횟수 제한 없음 | IP별 한도 적용 | [#7](https://github.com/dlkara/DreamLens-secure/pull/7) |
+| 로그인 없이 다른 사람의 일기 삭제 가능 | 로그인과 작성자 확인 | [#1](https://github.com/dlkara/DreamLens-v2/pull/1) |
+| AI 호출 횟수 제한 없음 | IP·계정·서비스 전체 한도 적용 | [#1](https://github.com/dlkara/DreamLens-v2/pull/1) |
+| 꿈 내용에 넣은 스크립트가 일기·리포트 화면에서 실행됨 (XSS) | `json_script`와 `textContent`로 출력 | [#2](https://github.com/dlkara/DreamLens-v2/pull/2) |
+| 로그인 시도 횟수 제한 없음 | 15분 동안 계정당 5회 실패하면 차단, 관리자 로그인에도 적용 | [#2](https://github.com/dlkara/DreamLens-v2/pull/2) |
+| 마이그레이션 파일이 빠져 새 DB 생성 실패 | Git 기록에서 복구 | [#3](https://github.com/dlkara/DreamLens-v2/pull/3) |
+| 형식이 틀린 AI 응답이 화면에 그대로 노출됨 | JSON 스키마로 응답을 받고, 형식이 틀리면 오류 안내만 표시 | [#5](https://github.com/dlkara/DreamLens-v2/pull/5) |
+| 889줄짜리 `views.py`, 회원 탈퇴 기능 없음 | 기능별로 파일 분리, 회원 탈퇴 추가 | [#6](https://github.com/dlkara/DreamLens-v2/pull/6) |
+| 아이디 중복 확인과 회원가입 횟수 제한 없음 | IP별 한도 적용 | [#7](https://github.com/dlkara/DreamLens-v2/pull/7) |
 
 ### 일기 삭제 권한
 
@@ -102,6 +102,20 @@ flowchart LR
 
 ## Run
 
+### 데모로 실행
+
+MySQL과 OpenAI 키 없이 SQLite로 실행합니다. Python 3.12 가상환경에서 아래 명령을 차례로 실행하세요. 해몽은 미리 준비한 예시 데이터에서 비슷한 꿈을 찾아 보여주는 것이며, AI가 만든 답변이 아닙니다. 데모에서 입력한 내용은 외부로 보내지 않습니다.
+
+```bash
+pip install -r requirements-base.txt
+python manage.py seed_demo --settings=dreamlens_project.demo_settings
+python manage.py runserver --settings=dreamlens_project.demo_settings
+```
+
+`seed_demo`는 데모 계정과 예시 일기를 만듭니다. 계정은 `demo` / `dream-demo-1234`이며, 로그인 화면에도 표시됩니다.
+
+### 전체 기능 실행
+
 MySQL 8.0에 빈 데이터베이스를 먼저 만듭니다.
 
 ```bash
@@ -125,16 +139,17 @@ python manage.py test --settings=dreamlens_project.test_settings
 <summary>폴더 구조</summary>
 
 ```text
-DreamLens-secure/
+DreamLens-v2/
 ├─ manage.py
 ├─ dreamlens_project/        # 설정, 최상위 URL
 ├─ dreamlens_core/
 │  ├─ views/                 # 해몽·일기·리포트·계정 화면 처리
 │  ├─ ai.py                  # OpenAI 호출
 │  ├─ dream_data.py          # 꿈 사전 데이터와 FAISS 검색
+│  ├─ demo/                  # 데모 모드: 예시 데이터와 글자 조각 검색
 │  ├─ months.py              # 일기·리포트의 월 계산
 │  ├─ rate_limits.py         # AI 호출·로그인·가입 시도 제한
-│  ├─ management/commands/   # build_dream_index
+│  ├─ management/commands/   # build_dream_index, seed_demo
 │  ├─ templates/, static/
 │  └─ tests/
 ├─ experiments/              # Streamlit 시제품, 크롤링 노트북

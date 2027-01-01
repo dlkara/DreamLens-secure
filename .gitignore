@@ -13,3 +13,4 @@ __pycache__
 experiments/data/
 experiments/embeddings/
 staticfiles/
+demo.sqlite3
