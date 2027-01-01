@@ -1,12 +1,12 @@
 {% extends 'base.html' %}
 
-{% block title %}AI 꿈 해몽 - DreamLens{% endblock %}
+{% block title %}{% if demo_mode %}예시{% else %}AI{% endif %} 꿈 해몽 - DreamLens{% endblock %}
 
 {% block content %}
 <div class="loading-overlay" id="loadingSpinner">
     <div class="loading-content">
         <div class="loading-spinner"></div>
-        <p class="loading-text">AI가 꿈을 분석하고 있습니다...</p>
+        <p class="loading-text">{% if demo_mode %}비슷한 예시를 찾고 있습니다...{% else %}AI가 꿈을 분석하고 있습니다...{% endif %}</p>
     </div>
 </div>
 
@@ -33,6 +33,13 @@
                             required
                         >{{ dream }}</textarea>
                     </div>
+                    {% if demo_mode %}
+                    <div class="demo-examples">
+                        {% for example in demo_examples %}
+                        <button type="button" class="demo-example" data-text="{{ example }}">{{ example }}</button>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
                     {% include 'includes/ai-notice.html' %}
                     <button type="submit" class="btn btn-primary btn-large btn-full">
                         <span class="btn-icon">🔮</span>
@@ -44,10 +51,11 @@
 
         {% if answer %}
         <div class="results-section">
+            {% if demo_mode %}<span class="demo-badge">예시 답변</span>{% endif %}
             <div class="result-card">
                 <div class="result-header">
                     <span class="result-icon">📊</span>
-                    <h3 class="result-title">AI가 분석한 나의 꿈 종류</h3>
+                    <h3 class="result-title">{% if demo_mode %}예시 꿈 종류{% else %}AI가 분석한 나의 꿈 종류{% endif %}</h3>
                 </div>
                 <div class="result-content classification-result">
                     <p>대분류: {{ answer.main_category }}
@@ -58,7 +66,7 @@
             <div class="result-card main-result">
                 <div class="result-header">
                     <span class="result-icon">🌙</span>
-                    <h3 class="result-title">AI가 들려주는 나의 꿈 이야기</h3>
+                    <h3 class="result-title">{% if demo_mode %}예시 해몽{% else %}AI가 들려주는 나의 꿈 이야기{% endif %}</h3>
                 </div>
                 <div class="result-content">
                     <p>{{ answer.interpretation }}</p>
@@ -151,11 +159,17 @@
         document.getElementById('loadingSpinner').style.display = 'flex';
     });
 
+    document.querySelectorAll('.demo-example').forEach(function (button) {
+        button.addEventListener('click', function () {
+            document.getElementById('dream_content').value = this.dataset.text;
+        });
+    });
+
     function openShareModal() {
         const interpretation = JSON.parse(document.getElementById('interpretationData').textContent);
         const keywords = JSON.parse(document.getElementById('keywordsData').textContent);
 
-        const fullText = `🔮 DreamLens AI 꿈 해몽 결과 🔮\n\n🌙 상세 해몽\n${interpretation}\n\n🔑 꿈의 핵심 키워드\n${keywords}\n\n어젯밤 꾼 그 꿈, DreamLens에서 진짜 의미를 찾아보세요!\n${window.location.origin}`;
+        const fullText = `{% if demo_mode %}🔮 DreamLens 데모 예시 답변 🔮{% else %}🔮 DreamLens AI 꿈 해몽 결과 🔮{% endif %}\n\n🌙 상세 해몽\n${interpretation}\n\n🔑 꿈의 핵심 키워드\n${keywords}\n\n어젯밤 꾼 그 꿈, DreamLens에서 진짜 의미를 찾아보세요!\n${window.location.origin}`;
 
         document.getElementById('modalTextToCopy').value = fullText;
         document.getElementById('modalOverlay').classList.add('active');

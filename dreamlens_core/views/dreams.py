@@ -4,6 +4,7 @@ from django.conf import settings
 from django.shortcuts import render
 
 from .. import ai
+from ..demo.answers import NoMatch, example_texts
 from ..dream_data import DreamDataError, load_dictionary, load_index
 from ..models import Interpretation
 from ..rate_limits import check_ai_limit
@@ -28,6 +29,8 @@ def ai_error_response(request, template, context):
 def dream_interpreter(request):
     template = 'dream/interpret.html'
     context = {'max_length': settings.AI_DREAM_MAX_LENGTH}
+    if settings.DEMO_MODE:
+        context['demo_examples'] = example_texts()
 
     if request.method != 'POST':
         # 로그인하고 돌아왔을 때 입력했던 꿈을 다시 보여준다.
@@ -56,12 +59,16 @@ def dream_interpreter(request):
         context['error'] = "해몽 데이터베이스를 불러올 수 없습니다. 관리자에게 문의하세요."
         return render(request, template, context, status=503)
 
-    retry_after = check_ai_limit(request)
+    # 데모는 OpenAI를 부르지 않으므로 횟수를 세지 않는다.
+    retry_after = 0 if settings.DEMO_MODE else check_ai_limit(request)
     if retry_after:
         return ai_limit_response(request, template, context, retry_after)
 
     try:
         answer = ai.interpret_dream(dream)
+    except NoMatch:
+        context['error'] = "예시 데이터에 없는 꿈입니다. 위 예시를 눌러보세요."
+        return render(request, template, context)
     except ai.AIError:
         return ai_error_response(request, template, context)
 
@@ -87,12 +94,15 @@ def dream_combiner(request):
         context['error'] = f"키워드는 {settings.AI_KEYWORD_MAX_LENGTH}자 이내로 입력해주세요."
         return render(request, template, context, status=400)
 
-    retry_after = check_ai_limit(request)
+    retry_after = 0 if settings.DEMO_MODE else check_ai_limit(request)
     if retry_after:
         return ai_limit_response(request, template, context, retry_after)
 
     try:
         context['answer'] = ai.interpret_keywords(keywords)
+    except NoMatch:
+        context['error'] = "예시 데이터에 없는 키워드입니다. 용, 돼지, 바다 같은 키워드를 넣어보세요."
+        return render(request, template, context)
     except ai.AIError:
         return ai_error_response(request, template, context)
     return render(request, template, context)

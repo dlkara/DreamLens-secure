@@ -2530,3 +2530,47 @@ input[type="date"] {
         min-width: 160px;
     }
 }
+
+/* 데모 모드 */
+.demo-banner {
+    padding: 8px 16px;
+    background: #f3edff;
+    color: var(--color-purple-dark);
+    font-size: var(--font-size-xs);
+    text-align: center;
+}
+
+.demo-badge {
+    display: inline-block;
+    justify-self: start;
+    align-self: flex-start;
+    margin: 12px 0;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #f3edff;
+    color: var(--color-purple-dark);
+    font-size: var(--font-size-xs);
+}
+
+.demo-examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.demo-example {
+    padding: 6px 12px;
+    border: 1px solid var(--color-purple-main);
+    border-radius: 999px;
+    background: var(--color-white);
+    color: var(--color-purple-dark);
+    font-size: var(--font-size-xs);
+    cursor: pointer;
+}
+
+.demo-account {
+    margin: 24px 0;
+    text-align: center;
+    color: var(--color-gray-500);
+    font-size: var(--font-size-sm);
+}

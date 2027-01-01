@@ -54,6 +54,9 @@
             </button>
         </form>
 
+        {% if demo_mode %}
+        <p class="demo-account">데모 계정: demo / dream-demo-1234</p>
+        {% else %}
         <div class="login-divider">
             <span class="divider-text">또는</span>
         </div>
@@ -83,6 +86,8 @@
                     <span>네이버로<br>로그인</span>
                 </button>
             </form>
+        </div>
+        {% endif %}
 
         {% if messages %}
             <div class="messages-container">

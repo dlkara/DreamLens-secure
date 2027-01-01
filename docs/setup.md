@@ -1,5 +1,17 @@
 # 실행과 배포
 
+## 데모 실행
+
+MySQL, OpenAI 키, `.env` 없이 SQLite(`demo.sqlite3`)로 실행합니다. 해몽은 예시 데이터에서 찾은 내용이며 AI가 만든 답변이 아닙니다.
+
+```bash
+pip install -r requirements-base.txt
+python manage.py seed_demo --settings=dreamlens_project.demo_settings
+python manage.py runserver --settings=dreamlens_project.demo_settings
+```
+
+계정은 `demo` / `dream-demo-1234`입니다. `seed_demo`를 다시 실행해도 일기는 더 생기지 않고 비밀번호만 위 값으로 맞춰집니다.
+
 ## 1. 데이터베이스
 
 이모지를 구분해 저장할 수 있도록 MySQL 8.0에서 다음과 같이 만듭니다.

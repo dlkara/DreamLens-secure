@@ -7,6 +7,8 @@ import numpy as np
 from django.conf import settings
 from openai import OpenAI, OpenAIError
 
+from .demo import answers as demo_answers
+from .demo.vectors import embed as demo_embed
 from .dream_data import load_categories, search_similar_dreams
 
 TEXT = {"type": "string"}
@@ -31,6 +33,8 @@ def get_client():
 
 
 def embed(texts):
+    if settings.DEMO_MODE:
+        return demo_embed(texts)
     with _wrap_openai_errors():
         response = get_client().embeddings.create(input=texts, model=settings.AI_EMBEDDING_MODEL)
     return np.array([item.embedding for item in response.data], dtype='float32')
@@ -82,6 +86,11 @@ def format_keywords(keywords):
 
 
 def interpret_dream(dream):
+    if settings.DEMO_MODE:
+        answer = demo_answers.interpret_dream(dream)
+        answer['keywords'] = format_keywords(answer['keywords'])
+        return answer
+
     references = "\n\n".join(
         f"{number}. 꿈: {item.get('꿈', '').strip()}\n   해몽: {item.get('해몽', '').strip()}"
         for number, item in enumerate(search_similar_dreams(embed([dream])), 1)
@@ -131,6 +140,9 @@ def interpret_dream(dream):
 
 
 def interpret_keywords(keywords):
+    if settings.DEMO_MODE:
+        return demo_answers.interpret_keywords(keywords)
+
     prompt = f"""
 당신은 한국의 전통 해몽 전문가이자 현대 심리학 상담가입니다.
 전통적 상징 해석과 함께, 사용자의 심리 상태와 현실적인 맥락도 고려해 해몽을 분석합니다.

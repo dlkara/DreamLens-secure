@@ -16,6 +16,7 @@
 </head>
 <body>
     {% include 'includes/header.html' %}
+    {% if demo_mode %}<div class="demo-banner">데모 모드입니다. 해몽은 미리 준비한 예시이며, 입력한 내용은 OpenAI로 보내지 않습니다.</div>{% endif %}
     {% block content %}{% endblock %}
     {% include 'includes/footer.html' %}
 

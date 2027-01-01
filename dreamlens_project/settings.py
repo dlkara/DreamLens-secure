@@ -94,6 +94,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'social_django.context_processors.backends',
                 'social_django.context_processors.login_redirect',
+                'dreamlens_core.context_processors.demo',
             ],
         },
     },
@@ -142,6 +143,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # OpenAI (호출 제한은 비용 남용 방지용)
 # ------------------------------
 OPENAI_API_KEY = os.getenv('OPENAI_API_KEY')
+DEMO_MODE = False  # demo_settings에서만 True. 예시 데이터로 해몽하고 OpenAI를 부르지 않는다.
 AI_MODEL = 'gpt-6-luna'      # 해몽과 조합기에 쓰는 OpenAI 모델
 AI_EMBEDDING_MODEL = 'text-embedding-3-small'  # 바꾸면 build_dream_index로 색인을 다시 만들어야 한다.
 AI_DREAM_MAX_LENGTH = 2000   # 꿈 해몽 입력 최대 글자 수

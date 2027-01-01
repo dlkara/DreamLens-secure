@@ -8,6 +8,8 @@ from functools import lru_cache
 import faiss
 from django.conf import settings
 
+from .demo.vectors import DATA_PATH as DEMO_DATA_PATH, build_index as build_demo_index
+
 SOURCE_PATH = settings.BASE_DIR / 'data' / 'dream.json'
 METADATA_PATH = settings.BASE_DIR / 'data' / 'meta_dream.json'
 INDEX_PATH = settings.BASE_DIR / 'vectorDB' / 'dream.index'
@@ -23,14 +25,17 @@ def _clean(text):
 
 @lru_cache(maxsize=1)
 def load_metadata():
+    path = DEMO_DATA_PATH if settings.DEMO_MODE else METADATA_PATH
     try:
-        return json.loads(METADATA_PATH.read_text(encoding='utf-8'))
+        return json.loads(path.read_text(encoding='utf-8'))
     except (OSError, ValueError) as e:
-        raise DreamDataError(f"{METADATA_PATH.name}을 읽을 수 없음") from e
+        raise DreamDataError(f"{path.name}을 읽을 수 없음") from e
 
 
 @lru_cache(maxsize=1)
 def load_index():
+    if settings.DEMO_MODE:
+        return build_demo_index(load_metadata())
     try:
         index = faiss.read_index(str(INDEX_PATH))
     except RuntimeError as e:

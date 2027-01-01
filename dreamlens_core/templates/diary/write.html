@@ -28,7 +28,7 @@
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label">AI 해몽 결과</label>
+                            <label class="form-label">{% if demo_mode %}예시 해몽{% else %}AI 해몽 결과{% endif %}</label>
                             <div class="readonly-field">{{ interpretation.result }}</div>
                         </div>
 
