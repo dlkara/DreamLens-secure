@@ -1,3 +1,5 @@
+<img src="./docs/banner.png" width="100%" alt="DreamLens 배너: 꿈을 해석하고 기록하는 웹 서비스" />
+
 # DreamLens
 
 > AI 기반 꿈 해몽·기록·분석 웹 애플리케이션
