@@ -32,6 +32,9 @@ from .settings import *  # noqa: E402,F401,F403
 
 DEMO_MODE = True
 AI_EMBEDDING_MODEL = 'demo-ngram'
+# 데모 벡터는 낱말이 겹치는 만큼만 점수가 나와 실제 임베딩보다 기준을 낮춘다.
+# 같은 소재의 짧은 문장은 0.27 안팎이다. 드물게 낱말만 겹친 다른 꿈도 0.3까지 나온다.
+SIMILAR_DREAM_MIN_SCORE = 0.25
 
 DATABASES = {
     'default': {

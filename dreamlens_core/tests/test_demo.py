@@ -16,7 +16,7 @@ from .. import ai, dream_data
 from ..demo import answers
 from ..demo.vectors import DATA_PATH
 from ..management.commands.seed_demo import DEMO_PASSWORD, DEMO_USERNAME
-from ..models import Interpretation, User
+from ..models import Diary, DreamEmbedding, Interpretation, User
 from ..months import Month
 from .helpers import PASSWORD
 
@@ -145,6 +145,27 @@ class DemoTests(TestCase):
         self.assertEqual(self.client.get(reverse('report_base'), follow=True).status_code, 200)
         self.assertEqual(self.client.get(reverse('report', args=[Month.current().yyyymm])).status_code, 200)
         self.assertEqual(self.client.get(reverse('diary_list_base'), follow=True).status_code, 200)
+
+    def test_seed_demo_saves_an_embedding_for_every_diary(self):
+        call_command('seed_demo', stdout=StringIO())
+        demo = User.objects.get(username=DEMO_USERNAME)
+
+        self.assertEqual(DreamEmbedding.objects.filter(interpretation__user=demo).count(), demo.diaries.count())
+
+    # demo_settings.py의 SIMILAR_DREAM_MIN_SCORE와 같은 값
+    @override_settings(SIMILAR_DREAM_MIN_SCORE=0.25)
+    def test_seeded_account_sees_similar_diary_for_dragon_example(self):
+        call_command('seed_demo', stdout=StringIO())
+        self.assertTrue(self.client.login(username=DEMO_USERNAME, password=DEMO_PASSWORD))
+        dragon = self.items[0]
+        variant = Diary.objects.get(interpretation__input_text='작은 용이 구름을 뚫고 하늘로 올라가는 모습을 봤어요.')
+
+        response = self.client.post(reverse('dream_interpreter'), {'input_text': dragon['예문']})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'similar-dream-link')
+        self.assertContains(response, variant.get_absolute_url())
+        self.assertIn(variant, response.context['similar_diaries'])
 
     def test_build_dream_index_is_refused(self):
         with self.assertRaisesMessage(CommandError, '데모 모드'):

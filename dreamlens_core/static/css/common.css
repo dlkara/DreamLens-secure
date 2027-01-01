@@ -639,7 +639,7 @@ input[type="date"].form-input::-webkit-calendar-picker-indicator {
 }
 
 .references-summary:focus-visible {
-    outline: 2px solid var(--color-purple-light);
+    outline: 2px solid var(--color-purple-dark);
     outline-offset: 4px;
     border-radius: 4px;
 }
@@ -690,6 +690,54 @@ input[type="date"].form-input::-webkit-calendar-picker-indicator {
 
 .references-interpretation {
     margin: 0;
+}
+
+/* 내 일기 속 비슷한 꿈 (해몽 결과 화면과 일기 상세 화면에서 같이 쓴다) */
+/* 위의 일기 카드(최대 900px)와 폭을 맞춘다 */
+.similar-dreams-block {
+    max-width: 900px;
+    margin: 24px auto 0;
+}
+
+.similar-dreams-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.similar-dream-link {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    color: var(--color-gray-900);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: background-color 0.2s ease;
+}
+
+.similar-dream-link:hover {
+    background: var(--color-gray-100);
+    color: var(--color-purple-dark);
+}
+
+.similar-dream-link:focus-visible {
+    outline: 2px solid var(--color-purple-dark);
+    outline-offset: 2px;
+}
+
+.similar-dream-date,
+.similar-dream-meta {
+    font-size: var(--font-size-sm);
+    color: var(--color-gray-500);
+}
+
+.similar-dream-text {
+    color: var(--color-gray-700);
 }
 
 .result-header {

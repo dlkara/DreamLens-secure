@@ -8,6 +8,7 @@ from django.utils import timezone
 from ..forms import DiaryForm
 from ..models import Diary, Interpretation
 from ..months import Month
+from ..similar_dreams import find_similar_to_diary
 from .pages import alert_page
 
 TITLE_LENGTH = 20
@@ -63,7 +64,10 @@ def diary_detail(request, pk):
     diary = get_own(Diary, request, pk)
     if diary is None:
         return diary_not_found(request)
-    return render(request, 'diary/detail.html', {'diary': diary})
+    return render(request, 'diary/detail.html', {
+        'diary': diary,
+        'similar_diaries': find_similar_to_diary(diary),
+    })
 
 
 @login_required

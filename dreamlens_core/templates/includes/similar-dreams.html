@@ -1,0 +1,19 @@
+{% if similar_diaries %}
+<div class="result-card">
+    <div class="result-header">
+        <span class="result-icon">🔁</span>
+        <h3 class="result-title">내 일기 속 비슷한 꿈 {{ similar_diaries|length }}개</h3>
+    </div>
+    <ul class="similar-dreams-list">
+        {% for diary in similar_diaries %}
+        <li>
+            <a href="{{ diary.get_absolute_url }}" class="similar-dream-link">
+                <span class="similar-dream-date">{{ diary.date|date:"Y년 n월 j일" }}</span>
+                <span class="similar-dream-text">{{ diary.interpretation.input_text|truncatechars:40 }}</span>
+                <span class="similar-dream-meta">{{ diary.emotion|default:"기록 없음" }} · {{ diary.dream_type|default:"미분류" }}</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
