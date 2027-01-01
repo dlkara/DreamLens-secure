@@ -63,6 +63,12 @@ class AiLimitTests(TestCase):
             # 새 모델이 거부할 수 있는 옵션은 보내지 않는다.
             self.assertTrue({'temperature', 'max_tokens'}.isdisjoint(call.kwargs))
 
+    def test_share_text_uses_current_origin(self):
+        # 공유 문구에는 고정된 도메인 대신 현재 접속한 주소를 넣는다.
+        response = self.interpret('가' * 20)
+        self.assertNotContains(response, 'www.dreamlens.com')
+        self.assertContains(response, 'window.location.origin')
+
     @override_settings(AI_RATE_LIMITS={k: {'hour': 99, 'day': 99} for k in ('anonymous', 'user')})
     def test_openai_failure_shows_message_without_details(self):
         request = httpx.Request('POST', 'https://api.openai.com')
