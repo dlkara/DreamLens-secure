@@ -155,7 +155,7 @@
         const interpretation = JSON.parse(document.getElementById('interpretationData').textContent);
         const keywords = JSON.parse(document.getElementById('keywordsData').textContent);
 
-        const fullText = `🔮 DreamLens AI 꿈 해몽 결과 🔮\n\n🌙 상세 해몽\n${interpretation}\n\n🔑 꿈의 핵심 키워드\n${keywords}\n\n어젯밤 꾼 그 꿈, DreamLens에서 진짜 의미를 찾아보세요!\nhttps://www.dreamlens.com`;
+        const fullText = `🔮 DreamLens AI 꿈 해몽 결과 🔮\n\n🌙 상세 해몽\n${interpretation}\n\n🔑 꿈의 핵심 키워드\n${keywords}\n\n어젯밤 꾼 그 꿈, DreamLens에서 진짜 의미를 찾아보세요!\n${window.location.origin}`;
 
         document.getElementById('modalTextToCopy').value = fullText;
         document.getElementById('modalOverlay').classList.add('active');

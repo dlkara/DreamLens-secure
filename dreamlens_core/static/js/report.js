@@ -90,10 +90,21 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
     const scale = wordCloudArea.offsetWidth / 1024;
+    const maxCount = keywords[0][1];
+    const minCount = keywords[keywords.length - 1][1];
+    const minSize = 14;
+    const maxSize = Math.min(Math.max(wordCloudArea.offsetWidth / 10, 28), 64);
+    const sizeOf = count => (maxCount === minCount
+        ? (minSize + maxSize) / 2
+        : minSize + (count - minCount) / (maxCount - minCount) * (maxSize - minSize));
+    // 좁은 화면에서는 긴 키워드가 영역에 들어가지 않아 통째로 빠지므로 줄여서 보여준다.
+    const maxLength = Math.max(Math.floor(wordCloudArea.offsetWidth / 14) - 3, 8);
+    const shorten = word => (word.length > maxLength ? `${word.slice(0, maxLength)}…` : word);
     WordCloud(wordCloudArea, {
-        list: keywords.map(([word, count]) => [word, Math.max(count, 10)]),
+        list: keywords.map(([word, count]) => [shorten(word), sizeOf(count)]),
         gridSize: Math.round(16 * scale),
-        weightFactor: size => Math.pow(size, 1.3) * scale,
+        shrinkToFit: true,
+        minSize: 10,
         fontFamily: "'Noto Sans KR', Arial, sans-serif",
         color: () => vividColors[Math.floor(Math.random() * vividColors.length)],
         rotateRatio: 0.1,
