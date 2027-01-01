@@ -118,6 +118,15 @@ python manage.py seed_demo --settings=dreamlens_project.demo_settings
 python manage.py runserver --settings=dreamlens_project.demo_settings
 ```
 
+Windows PowerShell에서는 가상환경 활성화 스크립트가 기본 설정에서 막힐 수 있습니다. 아래 명령은 활성화하지 않고 실행합니다.
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-base.txt
+.venv\Scripts\python manage.py seed_demo --settings=dreamlens_project.demo_settings
+.venv\Scripts\python manage.py runserver --settings=dreamlens_project.demo_settings
+```
+
 `seed_demo`는 데모 계정과 예시 일기를 만듭니다. 계정은 `demo` / `dream-demo-1234`이며, 로그인 화면에도 표시됩니다.
 
 ### 전체 기능 실행
