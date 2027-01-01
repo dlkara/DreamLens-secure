@@ -1,9 +1,10 @@
 import logging
 
 from django.conf import settings
+from django.db import transaction
 from django.shortcuts import render
 
-from .. import ai
+from .. import ai, similar_dreams
 from ..demo.answers import NoMatch, example_texts
 from ..dream_data import DreamDataError, load_dictionary, load_index
 from ..models import Interpretation
@@ -72,11 +73,19 @@ def dream_interpreter(request):
     except ai.AIError:
         return ai_error_response(request, template, context)
 
+    # 벡터는 화면에 보여주지 않고 비슷한 꿈을 찾는 데만 쓴다.
+    vector = answer.pop('vector', None)
     context['answer'] = answer
     if request.user.is_authenticated:
-        context['interpretation'] = Interpretation.objects.create(
-            user=request.user, input_text=dream, result=answer['interpretation'],
-            keywords=answer['keywords'], summary=answer['summary'],
+        with transaction.atomic():
+            interpretation = Interpretation.objects.create(
+                user=request.user, input_text=dream, result=answer['interpretation'],
+                keywords=answer['keywords'], summary=answer['summary'],
+            )
+            similar_dreams.save_embedding(interpretation, vector)
+        context['interpretation'] = interpretation
+        context['similar_diaries'] = similar_dreams.find_similar_diaries(
+            request.user, vector, exclude=interpretation.pk,
         )
     return render(request, template, context)
 

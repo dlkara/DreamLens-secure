@@ -45,6 +45,16 @@ class Interpretation(models.Model):
         return f"{self.user}님의 해몽 (ID: {self.pk})"
 
 
+class DreamEmbedding(models.Model):
+    """해몽한 꿈을 비교용 숫자(벡터)로 바꾼 값. float32 little-endian 바이트로 저장한다."""
+    interpretation = models.OneToOneField(Interpretation, on_delete=models.CASCADE, related_name='embedding')
+    model = models.CharField(max_length=100)
+    vector = models.BinaryField()
+
+    def __str__(self):
+        return f"해몽 {self.interpretation_id}의 임베딩 ({self.model})"
+
+
 class Emotion(models.Model):
     """꿈을 꿀 때 느낀 감정"""
     icon = models.CharField(max_length=50, unique=True, verbose_name="이모티콘")

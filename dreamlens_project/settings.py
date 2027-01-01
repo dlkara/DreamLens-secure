@@ -151,6 +151,10 @@ AI_KEYWORD_MAX_LENGTH = 30   # 꿈 조합기 키워드 1개당 최대 글자 수
 AI_MAX_OUTPUT_TOKENS = 2000  # AI 답변 1회당 최대 토큰 수
 AI_TIMEOUT = 60              # AI 응답을 기다리는 최대 시간(초)
 
+# 비슷한 꿈 찾기. 임계값 0.4는 아직 실제 임베딩으로 검증하지 않은 잠정값이다.
+SIMILAR_DREAM_MIN_SCORE = 0.4     # 이 코사인 유사도 이상인 꿈만 보여준다
+SIMILAR_DREAM_SEARCH_LIMIT = 1000  # 비교할 최근 해몽 수
+
 # 해몽과 조합기를 합산한 횟수. 비로그인은 IP, 로그인은 계정 기준
 AI_RATE_LIMITS = {
     'anonymous': {'hour': 10, 'day': 20},

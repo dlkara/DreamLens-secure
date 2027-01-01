@@ -124,6 +124,8 @@
             </div>
             {% endif %}
 
+            {% include 'includes/similar-dreams.html' %}
+
             <div class="action-buttons">
                 {% if user.is_authenticated %}
                 <form action="{% url 'diary_write' %}" method="POST" class="action-form">

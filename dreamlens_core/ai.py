@@ -103,9 +103,12 @@ def interpret_dream(dream):
         answer = demo_answers.interpret_dream(dream)
         answer['keywords'] = format_keywords(answer['keywords'])
         answer['references'] = format_references(answer['references'])
+        answer['vector'] = demo_embed([dream])[0]
         return answer
 
-    references = format_references(search_similar_dreams(embed([dream])))
+    # 임베딩은 이 한 번만 부른다. 참고 꿈 검색과 비슷한 꿈 저장에 같은 벡터를 쓴다.
+    vectors = embed([dream])
+    references = format_references(search_similar_dreams(vectors))
     reference_text = "\n\n".join(
         f"{number}. 꿈: {item['dream']}\n   해몽: {item['interpretation']}"
         for number, item in enumerate(references, 1)
@@ -152,6 +155,7 @@ def interpret_dream(dream):
     )
     answer['keywords'] = format_keywords(answer['keywords'])
     answer['references'] = references
+    answer['vector'] = vectors[0]
     return answer
 
 

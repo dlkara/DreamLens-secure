@@ -83,6 +83,12 @@
                 </div>
             </div>
         </div>
+
+        {% if similar_diaries %}
+        <div class="similar-dreams-block">
+            {% include 'includes/similar-dreams.html' %}
+        </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}
